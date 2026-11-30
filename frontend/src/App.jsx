@@ -31,6 +31,7 @@ const Cart = lazy(() => import("@/pages/Cart"));
 const Checkout = lazy(() => import("@/pages/Checkout"));
 const CheckoutEtransfer = lazy(() => import("@/pages/CheckoutEtransfer"));
 const OrderSuccess = lazy(() => import("@/pages/OrderSuccess"));
+const Reviews = lazy(() => import("@/pages/Reviews"));
 const ReviewOrder = lazy(() => import("@/pages/ReviewOrder"));
 const CheckoutReturn = lazy(() => import("@/pages/CheckoutReturn"));
 const Account = lazy(() => import("@/pages/Account"));
@@ -165,6 +166,7 @@ export default function App() {
           <Route path="/checkout/e-transfer" element={<CheckoutEtransfer />} />
           <Route path="/order/success" element={<CheckoutReturn />} />
           <Route path="/order/:orderNumber" element={<OrderSuccess />} />
+          <Route path="/reviews" element={<Reviews />} />
           <Route path="/review" element={<ReviewOrder />} />
           <Route path="/account" element={<Account />} />
           <Route path="/reset-password" element={<ResetPassword />} />

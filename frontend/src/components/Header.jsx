@@ -19,6 +19,7 @@ const NAV = [
   { to: "/liquidators", label: "Liquidation" },
   { to: "/support", label: "Support" },
   { to: "/guides", label: "Guides" },
+  { to: "/reviews", label: "Reviews" },
 ];
 
 export default function Header() {
@@ -59,7 +60,7 @@ export default function Header() {
           {/* ── Logo ───────────────────────────────────── */}
           <Link
             to="/"
-            className="tap-min flex items-center gap-2 sm:gap-3 shrink-0 mr-2 sm:mr-8"
+            className="tap-min flex items-center gap-2 sm:gap-3 shrink-0 mr-2 sm:mr-4"
             data-testid="header-logo-link"
           >
             <ReflexityMark size={22} />
@@ -88,7 +89,7 @@ export default function Header() {
               <Link
                 key={n.label}
                 to={n.to}
-                className="px-3 xl:px-4 py-2 whitespace-nowrap text-[13px] font-medium text-neutral-400 hover:text-white transition-colors duration-150 rounded-lg hover:bg-white/[0.05]"
+                className="px-2 xl:px-3 py-2 whitespace-nowrap text-[13px] font-medium text-neutral-400 hover:text-white transition-colors duration-150 rounded-lg hover:bg-white/[0.05]"
                 data-testid={`nav-${n.label.toLowerCase().replace(/\s+/g, "-")}`}
               >
                 {n.label}

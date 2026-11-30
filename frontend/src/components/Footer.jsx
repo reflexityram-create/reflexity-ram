@@ -39,6 +39,7 @@ export default function Footer() {
             <Link to="/international" className="text-neutral-300 hover:text-white transition-colors">International Orders</Link>
             <Link to="/returns" className="text-neutral-300 hover:text-white transition-colors">Returns</Link>
             <Link to="/warranty" className="text-neutral-300 hover:text-white transition-colors">Warranty</Link>
+            <Link to="/reviews" className="text-neutral-300 hover:text-white transition-colors">Reviews</Link>
             <Link to="/faq" className="text-neutral-300 hover:text-white transition-colors">FAQ</Link>
             <Link to="/business-info" className="text-neutral-300 hover:text-white transition-colors">Business information</Link>
           </div>
