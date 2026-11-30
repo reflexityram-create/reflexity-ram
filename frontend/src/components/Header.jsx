@@ -60,7 +60,7 @@ export default function Header() {
           {/* ── Logo ───────────────────────────────────── */}
           <Link
             to="/"
-            className="tap-min flex items-center gap-2 sm:gap-3 shrink-0 mr-2 sm:mr-4"
+            className="tap-min flex items-center gap-2 sm:gap-3 shrink-0 mr-2 sm:mr-8"
             data-testid="header-logo-link"
           >
             <ReflexityMark size={22} />
