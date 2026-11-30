@@ -11,6 +11,13 @@ const VALID_SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/;
 const EMPTY_ROOT = /<div\s+id=(['"])root\1\s*><\/div>/i;
 
 const PAGES = {
+  "/reviews": {
+    title: "Reviews — Reflexity RAM",
+    description: "Customer feedback and clearly labelled fictional demo review examples for Reflexity RAM.",
+    heading: "Reviews",
+    body: "Read customer feedback and preview demo reviews. Demo reviews use invented names and are not customer testimonials or part of store ratings.",
+    links: [["Shop tested RAM", "/shop"]],
+  },
   "/": {
     title: "Tested Server RAM in Canada — Reflexity RAM",
     description: "Shop tested and factory-sealed Server RAM across DDR generations and form factors, shipped from Toronto.",

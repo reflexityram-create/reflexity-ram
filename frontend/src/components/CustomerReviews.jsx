@@ -61,13 +61,14 @@ function ReviewCard({ review }) {
 
 // Home page section: overall store rating beside the newest reviews.
 // Renders nothing until there is at least one approved review.
-export function StoreReviewsSection({ data, number = "03" }) {
+export function StoreReviewsSection({ data, number = "03", showAll = true }) {
   const { summary, reviews } = data;
   if (!summary.count || !reviews.length) return null;
   return (
     <section id="reviews" className="mt-14 scroll-mt-20" aria-labelledby="home-reviews" data-testid="home-reviews">
       <div className="section-label mb-2"><span className="num">{number}</span> CUSTOMER REVIEWS</div>
       <h2 id="home-reviews" className="text-xl sm:text-2xl font-semibold tracking-tight mb-5">What buyers say</h2>
+      {showAll && <p className="mb-5 text-sm"><Link to="/reviews" className="underline underline-offset-4">View reviews and demo examples</Link></p>}
       <div className="grid gap-3 sm:gap-5 lg:grid-cols-[260px_1fr]">
         <div className="glass rounded-xl p-5 h-fit">
           <div className="text-4xl font-bold tracking-tight">{Number(summary.average).toFixed(1)}</div>
