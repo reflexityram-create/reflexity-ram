@@ -13,9 +13,9 @@ const EMPTY_ROOT = /<div\s+id=(['"])root\1\s*><\/div>/i;
 const PAGES = {
   "/reviews": {
     title: "Reviews — Reflexity RAM",
-    description: "Customer feedback and clearly labelled fictional demo review examples for Reflexity RAM.",
+    description: "Customer feedback from verified buyers of Reflexity RAM.",
     heading: "Reviews",
-    body: "Read customer feedback and preview demo reviews. Demo reviews use invented names and are not customer testimonials or part of store ratings.",
+    body: "Read feedback from verified buyers of Reflexity RAM server memory.",
     links: [["Shop tested RAM", "/shop"]],
   },
   "/": {
