@@ -220,7 +220,7 @@ test('bank debit keeps the buyer\'s delivery choices, and the percent follows th
 test('at 0 percent there is no coupon and no coupon lookup', async () => {
   const { payload, couponAsked } = await checkout({ paymentMethod: 'bank_debit' }, { ...ON, BANK_DEBIT_DISCOUNT_PCT: '0' });
   assert.equal('discounts' in payload, false);
-  assert.equal(payload.allow_promotion_codes, true, 'with no coupon on the session a promotion code is fine');
+  assert.equal('allow_promotion_codes' in payload, false, 'no promotion-code box on any session');
   assert.deepEqual(couponAsked, []);
   assert.deepEqual(payload.payment_method_types, ['acss_debit']);
 });
@@ -242,14 +242,14 @@ test('bank debit is refused when switched off, outside Canada, or for an unknown
   assert.equal(injected.response.status, 400);
 });
 
-test('a card session is exactly what it was: no payment_method_types, promotion codes on, no coupon', async () => {
+test('a card session is exactly what it was: no payment_method_types, no promotion-code box, no coupon', async () => {
   for (const body of [{}, { paymentMethod: 'card' }]) {
     const { response, payload, couponAsked } = await checkout(body, ON);
     assert.equal(response.status, 200);
     assert.equal('payment_method_types' in payload, false, 'the dashboard\'s list (card, wallets) still decides');
     assert.equal('payment_method_options' in payload, false);
     assert.equal('discounts' in payload, false);
-    assert.equal(payload.allow_promotion_codes, true);
+    assert.equal('allow_promotion_codes' in payload, false, 'no promotion-code box');
     assert.equal(payload.metadata.paymentMethod, undefined);
     assert.deepEqual(couponAsked, []);
   }

@@ -36,7 +36,9 @@ const app = () => {
   return instance;
 };
 
-test('ordinary Checkout sessions enable Stripe promotion-code entry', async () => {
+// Owner, 2026-12-17: no promotion codes on the RAM shop. The Stripe account also holds other apps' 100%-off codes
+// with no product limit (RACKSWAP3, Exchange), which an open box would accept and fulfil the RAM order for free.
+test('Checkout sessions never offer promotion-code entry', async () => {
   const originalFind = Product.find;
   const originalCartFindOne = Cart.findOne;
   try {
@@ -50,10 +52,9 @@ test('ordinary Checkout sessions enable Stripe promotion-code entry', async () =
       ensurePrice: async () => 'price_ddr4_64gb',
       createSession: async (sent) => { payload = sent; return { id: 'cs_promo', url: 'https://stripe.test/promo' }; },
     });
-
     const response = await request(app(), '/api/stripe/create-checkout-session');
     assert.equal(response.status, 200);
-    assert.equal(payload.allow_promotion_codes, true);
+    assert.equal('allow_promotion_codes' in payload, false);
   } finally {
     stripeRouter.setCheckoutDependenciesForTest();
     Product.find = originalFind;
