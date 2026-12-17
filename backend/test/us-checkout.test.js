@@ -401,7 +401,7 @@ test('the US session charges shipping plus duties as ONE shipping rate, to US ad
         assert.ok(rate.display_name.length <= 100, 'Stripe caps the name at 100 characters');
         assert.equal(rate.metadata.usDutiesCad, '99.50');
         assert.equal(rate.metadata.usShippingCad, '16.70');
-        assert.equal(payload.allow_promotion_codes, false, 'a coupon must never discount duties');
+        assert.equal('allow_promotion_codes' in payload, false, 'a coupon must never discount duties');
         assert.equal('automatic_tax' in payload, false, 'no tax calculation: Stripe\'s page must not show "Tax: enter address to calculate" to US buyers either');
         assert.equal(payload.line_items.length, 1, 'duties are not a line item: the order\'s subtotal stays the goods');
         assert.match(payload.custom_text.shipping_address.message, /prepaid/);
@@ -431,7 +431,7 @@ test('the US session charges shipping plus duties as ONE shipping rate, to US ad
         const canada = await call('POST', '/api/stripe/create-checkout-session', {});
         assert.equal(canada.status, 200);
         assert.deepEqual(payload.shipping_address_collection, { allowed_countries: ['CA'] });
-        assert.equal(payload.allow_promotion_codes, true);
+        assert.equal('allow_promotion_codes' in payload, false);
         const gb = await call('POST', '/api/stripe/create-checkout-session', { shipping: { country: 'GB', serviceCode: 'INT.TP' } });
         assert.equal(gb.status, 400, 'an unlisted service for GB is still refused (this stand-in only quotes USA services)');
       } finally { stripeRouter.setCheckoutDependenciesForTest(); }

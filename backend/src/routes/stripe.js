@@ -231,10 +231,10 @@ router.post('/create-checkout-session', optionalAuth, async (req, res) => {
     const session = await checkoutSessionCreator({
       mode: 'payment',
       line_items: lineItems,
-      // Not on US orders: the duties are priced on the goods' full value, and a discount would leave the buyer paying duty on money they never paid.
-      // Stripe refuses a session that names allow_promotion_codes AT ALL (even false) next to discounts: found by creating a real
-      // bank-debit session on the live account. So with the bank-debit coupon the key is left out and there is no promotion-code box.
-      ...(bankDebitCoupon ? {} : { allow_promotion_codes: !usQuote }),
+      // No promotion-code box (owner, 2026-12-17: the shop does not use codes). Stripe checks a typed code against EVERY
+      // active promotion code on the account, and this account also holds other apps' 100%-off codes with no product
+      // limit (RackSwap/Exchange), so an open box let anyone take RAM for free. Leaving allow_promotion_codes out means
+      // no box; it must stay out anyway next to the bank-debit `discounts` (Stripe refuses both on one session).
       branding_settings: CHECKOUT_BRANDING,
       ...(bankDebit ? {
         // Only this one method on this session (the dashboard's payment-method list is left alone so card sessions never show it).
