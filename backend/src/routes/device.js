@@ -1,3 +1,4 @@
+const { held, unavailable } = require('../middleware/incident');
 const crypto = require('crypto');
 const express = require('express');
 const jwt = require('jsonwebtoken');
@@ -89,6 +90,7 @@ function createDeviceRouter({
       if (typeof pairing.authVersion !== 'number' || pairing.authVersion !== Number(user.authVersion || 0)) return refused();
 
       const tooMany = () => res.status(409).json({ error: `${MAX_ACTIVE_DEVICES} phones are already paired. Remove one on the Security page first.` });
+      if (held(req, user._id, null, user.role)) return unavailable(res);
       if (await DeviceModel.countDocuments({ user: user._id, revokedAt: null }) >= MAX_ACTIVE_DEVICES) return tooMany();
 
       const token = newDeviceToken();

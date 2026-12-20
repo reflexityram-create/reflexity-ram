@@ -1,6 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
+const { createStore: createIncidentStore } = require('./security/incidentStore');
+const { requestReference, incidentGate } = require('./middleware/incident');
+let incidentStore;
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
@@ -74,6 +77,7 @@ app.set('trust proxy', 1);
 
 // ─── Security Middleware ───────────────────────────────────────────────────────
 app.use(helmet());
+app.use(requestReference);
 
 // CORS: merge configured origins with the known production frontends.
 // This prevents a single missing environment entry from breaking secondary deploys.
@@ -112,7 +116,7 @@ app.use(
     },
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization', 'x-session-id', 'x-order-email'],
-    exposedHeaders: ['x-session-id'],
+    exposedHeaders: ['x-session-id', 'X-Request-Reference'],
   })
 );
 
@@ -130,6 +134,10 @@ const healthHandler = (req, res) => {
 };
 app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
+
+// Cover device and storefront routes before parsers, lookups or writes.
+// Liveness and signed provider callbacks stay independent of the incident store.
+app.use(incidentGate(() => incidentStore));
 
 // ─── Rate Limiting ─────────────────────────────────────────────────────────────
 const globalLimiter = rateLimit({
@@ -325,6 +333,8 @@ mongoose
   .connect(process.env.MONGODB_URI, { autoIndex: false })
   .then(async () => {
     console.log('✅ MongoDB connected');
+    incidentStore = createIncidentStore(mongoose.connection.db);
+    await incidentStore.init();
     // init() creates fresh collections while autoIndex is disabled. The cart
     // migration then converts legacy owner indexes without dropping them, and
     // ensureIndexes() installs every non-payment index before traffic is

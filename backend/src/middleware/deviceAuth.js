@@ -1,3 +1,4 @@
+const { held, unavailable } = require('./incident');
 const crypto = require('crypto');
 const AdminDevice = require('../models/AdminDevice');
 const User = require('../models/User');
@@ -41,6 +42,7 @@ function createAuthenticateDevice({ DeviceModel = AdminDevice, UserModel = User,
         return res.status(401).json({ error: 'This device is not paired (or was removed)', code: 'DEVICE_REVOKED' });
       }
 
+      if (held(req, user._id, device._id, user.role)) return unavailable(res);
       const seen = device.lastSeenAt ? new Date(device.lastSeenAt).getTime() : 0;
       if (now() - seen > LAST_SEEN_EVERY_MS) {
         await DeviceModel.updateOne({ _id: device._id }, { $set: { lastSeenAt: new Date(now()) } }).catch(() => {});

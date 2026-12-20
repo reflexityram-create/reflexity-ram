@@ -1,3 +1,4 @@
+const { held, unavailable, recoveryHeld, signedIn } = require('../middleware/incident');
 const express = require('express');
 const { generateState, buildGoogleAuthUrl, exchangeCodeForTokens, getGoogleUserInfo } = require('../utils/googleOAuth');
 const crypto = require('crypto');
@@ -56,7 +57,7 @@ function readOauthStateCookie(value, secret = process.env.JWT_SECRET) {
   }
 }
 
-async function resolveGoogleUser(profile, purpose, { UserModel = User, now = () => new Date() } = {}) {
+async function resolveGoogleUser(profile, purpose, { UserModel = User, now = () => new Date(), isHeld = () => false } = {}) {
   const email = typeof profile?.email === 'string' ? profile.email.toLowerCase() : '';
   if (!email || typeof profile?.id !== 'string' || !profile.id) return null;
   // Google reports whether it has verified this address. An unverified one must not be matched to (or create) an account that is looked up by email.
@@ -65,7 +66,7 @@ async function resolveGoogleUser(profile, purpose, { UserModel = User, now = () 
 
   if (purpose === 'admin') {
     const user = await UserModel.findOne({ ...identityFilter, role: 'admin', isActive: true });
-    if (!user || (user.googleId && user.googleId !== profile.id)) return null;
+    if (!user || (user.googleId && user.googleId !== profile.id) || isHeld(user._id, user.role)) return null;
     if (!user.googleId) user.googleId = profile.id;
     if (!user.avatar && profile.picture) user.avatar = profile.picture;
     if (!user.isEmailVerified) user.isEmailVerified = true;
@@ -76,6 +77,7 @@ async function resolveGoogleUser(profile, purpose, { UserModel = User, now = () 
 
   let user = await UserModel.findOne(identityFilter);
   if (user) {
+    if (isHeld(user._id, user.role)) return null;
     // Google has just shown that this person owns the address. A password account that holds it without ever confirming it may
     // have been registered by someone else ahead of time (signup logs the registrant in at once), so what that registration holds
     // ends here: its password, its pending link and reset tokens, the sessions already issued, and the addresses it saved
@@ -166,6 +168,7 @@ router.post(
 
       const token = generateAccessToken(user._id, user.authVersion);
       setAuthCookie(res, token);
+      signedIn(req, user._id, user.role);
 
       res.status(201).json({
         message: 'Account created. Please check your email to verify your account.',
@@ -229,6 +232,7 @@ router.post(
       }
 
       // Update last login
+      if (held(req, user._id, null, user.role)) return unavailable(res);
       user.lastLoginAt = new Date();
       await user.save({ validateBeforeSave: false });
 
@@ -237,6 +241,7 @@ router.post(
 
       const token = generateAccessToken(user._id, user.authVersion);
       setAuthCookie(res, token);
+      signedIn(req, user._id, user.role);
 
       res.json({
         message: 'Logged in successfully',
@@ -291,6 +296,7 @@ router.post(
       return res.status(400).json({ error: 'Invalid or expired verification token' });
     }
 
+    if (held(req, user._id, null, user.role)) return unavailable(res);
     user.isEmailVerified = true;
     user.emailVerificationToken = undefined;
     user.emailVerificationExpires = undefined;
@@ -342,8 +348,8 @@ router.post(
       const { email } = req.body;
       const user = await User.findOne({ email });
 
-      // Always return success to prevent email enumeration
-      if (!user) {
+      // Never identify an unverified recovery request as the account holder.
+      if (!user || recoveryHeld(req, user._id, user.role)) {
         return res.json({ message: 'If an account exists, a reset email has been sent.' });
       }
 
@@ -400,6 +406,7 @@ router.post(
         return res.status(400).json({ error: 'Invalid or expired reset token' });
       }
 
+      if (held(req, user._id, null, user.role)) return unavailable(res);
       user.password = password;
       user.authVersion = (user.authVersion || 0) + 1;
       user.passwordResetToken = undefined;
@@ -502,6 +509,7 @@ router.post(
       // password-change session usable with a fresh versioned bearer.
       const token = generateAccessToken(user._id, user.authVersion);
       setAuthCookie(res, token);
+      signedIn(req, user._id, user.role);
       res.json({ message: 'Password changed successfully', token });
     } catch (err) {
       console.error('Change password error:', err);
@@ -556,7 +564,7 @@ router.get('/google/callback', async (req, res) => {
     if (!profile.email) return fail('no_email');
     if (profile.verified_email === false || profile.email_verified === false) return fail('email_not_verified');
 
-    const user = await resolveGoogleUser(profile, storedState.purpose);
+    const user = await resolveGoogleUser(profile, storedState.purpose, { isHeld: (id, role) => held(req, id, null, role) });
     if (!user) return fail(storedState.purpose === 'admin' ? 'admin_not_authorized' : 'account_deactivated');
 
     const sessionId = validGuestSessionId(req.cookies?.cartSessionId);
@@ -564,6 +572,7 @@ router.get('/google/callback', async (req, res) => {
 
     const token = generateAccessToken(user._id, user.authVersion);
     setAuthCookie(res, token);
+    signedIn(req, user._id, user.role);
 
     // The fragment carries only the bearer needed for the frontend's
     // authoritative /auth/me lookup. Duplicating profile or role data in the
