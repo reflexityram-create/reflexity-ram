@@ -351,12 +351,17 @@ test('admin OAuth intent is HMAC-bound and never provisions a customer identity'
   let saved = false;
   const admin = { _id: 'admin-id', email: profile.email, role: 'admin', isActive: true, googleId: null, isEmailVerified: false, save: async () => { saved = true; } };
   const Existing = { findOne: async (filter) => { assert.equal(filter.role, 'admin'); return admin; }, create: async () => assert.fail('must not create') };
+  assert.equal(await resolveGoogleUser(profile, 'admin', {
+    UserModel: Existing, isHeld: id => id === admin._id,
+  }), null);
+  assert.equal(saved, false, 'a held admin cannot be linked to a new login');
+  assert.equal(admin.googleId, null);
   const resolved = await resolveGoogleUser(profile, 'admin', { UserModel: Existing, now: () => new Date('2026-09-11T00:00:00.000Z') });
   assert.equal(resolved, admin);
   assert.equal(admin.googleId, 'google-id');
   assert.equal(admin.isEmailVerified, true);
   assert.equal(saved, true);
   const source = await require('node:fs/promises').readFile(require.resolve('../src/routes/auth'), 'utf8');
-  assert.match(source, /const user = await resolveGoogleUser\(profile, storedState\.purpose\);\s*if \(!user\) return fail\(storedState\.purpose === 'admin' \? 'admin_not_authorized'/);
+  assert.match(source, /const user = await resolveGoogleUser\(profile, storedState\.purpose, \{ isHeld: \(id, role\) => held\(req, id, null, role\) \}\);\s*if \(!user\) return fail\(storedState\.purpose === 'admin' \? 'admin_not_authorized'/);
   assert.match(source, /if \(!user\) return fail[\s\S]*?await mergeGuestCartForUser\(user\._id, sessionId\);[\s\S]*?const token = generateAccessToken\(user\._id/);
 });

@@ -1,3 +1,4 @@
+const { held, unavailable } = require('./incident');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const AdminDevice = require('../models/AdminDevice');
@@ -57,6 +58,7 @@ function createAuthenticate({ jwtImpl = jwt, UserModel = User, DeviceModel = Adm
       return res.status(401).json({ error: 'Session revoked', code: 'SESSION_REVOKED' });
     }
 
+    if (held(req, user._id, decoded.dev, user.role)) return unavailable(res);
     req.user = user;
     req.authDeviceId = decoded.dev ? String(decoded.dev) : null;
     next();
@@ -93,6 +95,7 @@ function createOptionalAuth({ jwtImpl = jwt, UserModel = User, DeviceModel = Adm
         if (header.present) return res.status(401).json({ error: 'Invalid token' });
         return next();
       }
+      if (held(req, user._id, decoded.dev, user.role)) return unavailable(res);
       req.user = user;
       return next();
     } catch (err) {
