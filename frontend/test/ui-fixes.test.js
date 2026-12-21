@@ -51,7 +51,7 @@ test("phones get a comfortable hit area on the header logo, the back links and t
   ]);
   assert.match(css, /@media \(max-width: 767px\) \{[^}]*\.tap-min \{ min-height: 40px; \}[\s\S]*?\.tap-target \{[^}]*min-height: 40px;[\s\S]*?\.tap-list > a \{[^}]*min-height: 40px;/);
   assert.match(header, /className="tap-min flex items-center gap-2 sm:gap-3 shrink-0 mr-2 sm:mr-8"\s+data-testid="header-logo-link"/);
-  assert.match(footer, /className="tap-list flex flex-col gap-2\.5 text-\[13px\]"/);
+  assert.match(footer, /className="tap-list grid grid-cols-2 gap-x-4 md:flex md:flex-col md:gap-2\.5 text-\[13px\]"/);
   assert.match(product, /className="tap-target inline-flex[^"]*"\s+data-testid="product-back-link"/);
   assert.doesNotMatch(shop, /\/categories|shop-back-to-categories/, "the store has no category page to go back to");
   assert.match(guides, /<Link to="\/guides" className="tap-target inline-flex/);

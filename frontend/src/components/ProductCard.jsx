@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Cpu } from "lucide-react";
 import { imageSrcSet, imageUrl } from "@/lib/imageUrl";
 import { formatStorePrice, STORE_CURRENCY_CODE } from "@/lib/currency";
+import { isStorage } from "@/lib/catalog";
 import { ecommerceItem, trackEvent } from "@/lib/analytics";
 
 // Compact card: the photo is trimmed to the module on a white panel (the
@@ -21,7 +22,8 @@ export default function ProductCard({
   const impressionTracked = useRef(false);
   const image = p.images?.[0];
   const primaryImage = imageUrl(image, { width: 640, trim: true });
-  const specs = [p.generation, p.formFactor, p.capacityLabel, p.speedLabel].filter(Boolean);
+  const specs = [p.capacityLabel, p.generation, isStorage(p) ? null : p.formFactor].filter(Boolean);
+  const moreSpecs = [isStorage(p) ? p.formFactor : null, p.speedLabel].filter(Boolean); // no room for these on a phone
 
   useEffect(() => {
     const node = cardRef.current;
@@ -75,8 +77,9 @@ export default function ProductCard({
       </div>
 
       <div className="p-3 sm:p-4 flex flex-col flex-1">
-        <div className="mono text-[9px] sm:text-[10px] text-neutral-500 tracking-widest uppercase mb-1.5">
+        <div className="mono text-[10px] sm:text-[11px] text-neutral-500 tracking-wide uppercase mb-1.5">
           {specs.join(" · ")}
+          {moreSpecs.length > 0 && <span className="hidden sm:inline"> · {moreSpecs.join(" · ")}</span>}
         </div>
         <h2 className="text-[13px] sm:text-[15px] font-semibold tracking-tight text-white leading-snug line-clamp-3 sm:line-clamp-2 mb-3">
           {p.name}

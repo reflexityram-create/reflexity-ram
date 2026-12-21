@@ -64,7 +64,7 @@ function WholesaleLotCard({ badgeLabel, detailBasePath = "/wholesale", index = 0
         {badge && <span className="pill pill-amber pill-on-photo absolute top-3 left-3 text-[10px] py-1 px-2">{badge}</span>}
       </div>
       <div className="p-4 flex flex-col flex-1">
-        <div className="mono text-[10px] text-neutral-500 tracking-widest uppercase mb-1.5">{specs.join(" · ")}</div>
+        <div className="mono text-[10px] sm:text-[11px] text-neutral-500 tracking-wide uppercase mb-1.5">{specs.join(" · ")}</div>
         <h3 className="text-[15px] font-semibold tracking-tight text-white leading-snug line-clamp-2 mb-1">{lot.title}</h3>
         <div className="mono text-[10px] text-neutral-500 mb-3 break-all">{lot.mpn}</div>
         <div className="mt-auto text-xl font-bold tracking-tight">

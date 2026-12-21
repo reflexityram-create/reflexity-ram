@@ -59,31 +59,28 @@ function ReviewCard({ review }) {
   );
 }
 
-// Home page section: overall store rating beside the newest reviews.
+// The newest reviews under one heading line with the overall rating.
 // Renders nothing until there is at least one approved review.
-export function StoreReviewsSection({ data, number = "03", showAll = true }) {
+export function StoreReviewsSection({ data, showAll = true }) {
   const { summary, reviews } = data;
   if (!summary.count || !reviews.length) return null;
   return (
-    <section id="reviews" className="mt-14 scroll-mt-20" aria-labelledby="home-reviews" data-testid="home-reviews">
-      <div className="section-label mb-2"><span className="num">{number}</span> CUSTOMER REVIEWS</div>
-      <h2 id="home-reviews" className="text-xl sm:text-2xl font-semibold tracking-tight mb-5">What buyers say</h2>
-      {showAll && <p className="mb-5 text-sm"><Link to="/reviews" className="underline underline-offset-4">View all reviews</Link></p>}
-      <div className="grid gap-3 sm:gap-5 lg:grid-cols-[260px_1fr]">
-        <div className="glass rounded-xl p-5 h-fit">
-          <div className="text-4xl font-bold tracking-tight">{Number(summary.average).toFixed(1)}</div>
-          <div className="mt-2"><Stars rating={summary.average} size={18} /></div>
-          <div className="mt-2 text-[13px]" style={{ color: "var(--fg-muted)" }}>{reviewCountLabel(summary.count)}</div>
-          <p className="mt-4 text-[12px] leading-relaxed" style={{ color: "var(--fg-muted)" }}>
-            Only buyers with a paid, shipped order can review, and low ratings are published too.
-          </p>
+    <section id="reviews" className="mt-12 scroll-mt-20" aria-labelledby="home-reviews" data-testid="home-reviews">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h2 id="home-reviews" className="text-xl sm:text-2xl font-semibold tracking-tight">Customer reviews</h2>
+          <RatingSummary summary={summary} />
         </div>
-        <div className={`grid gap-3 sm:gap-5 ${reviews.length > 1 ? "md:grid-cols-2" : ""}`}>
-          {reviews.map((review) => (
-            <ReviewCard key={review._id || `${review.createdAt}-${review.displayName}`} review={review} />
-          ))}
-        </div>
+        {showAll && <Link to="/reviews" className="min-h-11 inline-flex items-center text-[13px] underline underline-offset-4" style={{ color: "var(--fg-muted)" }}>View all reviews</Link>}
       </div>
+      <div className={`grid gap-3 sm:gap-5 ${reviews.length > 1 ? "md:grid-cols-2" : ""}`}>
+        {reviews.map((review) => (
+          <ReviewCard key={review._id || `${review.createdAt}-${review.displayName}`} review={review} />
+        ))}
+      </div>
+      <p className="mt-3 text-[12px]" style={{ color: "var(--fg-muted)" }}>
+        Only buyers with a paid, shipped order can review, and low ratings are published too.
+      </p>
     </section>
   );
 }

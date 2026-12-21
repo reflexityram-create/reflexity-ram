@@ -72,6 +72,19 @@ export default function Product() {
   // One add at a time: a double tap on a phone sent two adds and put twice the chosen quantity in the cart.
   const addingRef = useRef(false);
   const [adding, setAdding] = useState(false);
+  const buyRowRef = useRef(null);
+  const [buyRowVisible, setBuyRowVisible] = useState(true);
+
+  useEffect(() => {
+    const row = buyRowRef.current;
+    if (!row || typeof IntersectionObserver !== "function") {
+      setBuyRowVisible(false);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => setBuyRowVisible(entry.isIntersecting), { rootMargin: "-56px 0px 0px 0px" });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [p?.slug, loading]);
 
   const [qty, setQty] = useState(1);
   // The picker stops at the stock on hand (the product arrives with its count).
@@ -332,21 +345,23 @@ export default function Product() {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
-      <main className="page pb-32 md:pb-16" data-testid="product-page">
-        <div className="container-tight pt-8">
+      <main className="page" data-testid="product-page">
+        <div className="container-tight sm:pt-4">
           <Link
             to="/shop"
-            className="tap-target inline-flex items-center gap-1.5 text-[12px] text-neutral-400 hover:text-white mb-6"
+            className="tap-target inline-flex items-center gap-1.5 text-[12px] text-neutral-400 hover:text-white mb-2 sm:mb-4"
             data-testid="product-back-link"
           >
             <ChevronLeft size={14} /> Back to shop
           </Link>
 
-          <div className="grid lg:grid-cols-[1.1fr_1fr] gap-10 lg:gap-14">
-            {/* Gallery */}
-            <div>
+          {/* On phones the left column dissolves (display: contents) so the buy box comes straight after the photo. */}
+          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+            <div className="contents lg:block">
+              {/* Gallery */}
+              <div className="order-1 lg:order-none">
               <button
-                className="block w-full glass rounded-2xl overflow-hidden aspect-[2/1] sm:aspect-[16/9] mb-3 cursor-zoom-in !bg-white p-4 sm:p-8"
+                className="block w-full glass rounded-2xl overflow-hidden aspect-[2/1] sm:aspect-[16/9] cursor-zoom-in !bg-white p-4 sm:p-8"
                 type="button"
                 onClick={() => setModalOpen(true)}
                 aria-label={`Enlarge the photo of ${p.name}`}
@@ -372,7 +387,7 @@ export default function Product() {
                 )}
               </button>
               {imageUrls.length > 1 && (
-                <div className="grid grid-cols-4 gap-2" data-testid="product-thumbnails">
+                <div className="mt-3 grid grid-cols-4 gap-2" data-testid="product-thumbnails">
                   {imageUrls.map((src, i) => (
                     <button
                       key={i}
@@ -381,21 +396,43 @@ export default function Product() {
                       aria-label={`Show photo ${i + 1} of ${imageUrls.length}`}
                       aria-pressed={i === imgIdx}
                       data-active={i === imgIdx}
-                      className={`aspect-square rounded-lg overflow-hidden border ${
-                        i === imgIdx ? "border-white/40" : "border-white/5 hover:border-white/20"
+                      className={`aspect-square rounded-lg overflow-hidden border bg-white p-1.5 ${
+                        i === imgIdx ? "border-[color:var(--brand-yellow-deep)]" : "border-[color:var(--card-border)] hover:border-[color:var(--border-strong)]"
                       }`}
                       data-testid={`product-thumbnail-${i}`}
                     >
-                      <img src={imageUrl(src, { width: 240 })} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                      <img src={imageUrl(src, { width: 240, trim: true })} alt="" className="w-full h-full object-contain" loading="lazy" decoding="async" />
                     </button>
                   ))}
                 </div>
               )}
+              </div>
               <KeySpecs p={p} onMore={() => openTab("specs")} className="hidden lg:block mt-5" />
+
+            {/* Where it ships and what it costs, one row per audience */}
+            <section className="glass rounded-2xl p-4 sm:p-5 order-3 lg:order-none lg:mt-5" aria-label="Shipping and returns" data-testid="product-delivery">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="mono text-[11px] tracking-widest text-neutral-500">SHIPPING &amp; RETURNS</div>
+                <Link to="/international" className="text-[12px] font-medium underline underline-offset-4">
+                  Shipping details →
+                </Link>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
+                {deliveryTiles(p).map(({ icon, title, body }) => (
+                  <div key={title} className="flex items-start gap-3">
+                    <span className="text-[18px] leading-none mt-0.5" aria-hidden="true">{icon}</span>
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-semibold">{title}</div>
+                      <div className="text-[12.5px] leading-relaxed text-neutral-500 mt-0.5">{body}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
             </div>
 
             {/* Right column */}
-            <div>
+            <div className="order-2 lg:order-none">
               <div className="flex items-center gap-2 mb-3">
                 <span className="mono text-[11px] text-neutral-500 tracking-widest">{p.sku}</span>
                 <button
@@ -416,7 +453,7 @@ export default function Product() {
                   <Pencil size={11} /> Edit this product
                 </Link>
               )}
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight leading-tight mb-4">
+              <h1 className="text-2xl md:text-3xl font-bold tracking-tight leading-tight mb-3">
                 {p.name}
               </h1>
               {reviewData.summary.count > 0 && (
@@ -430,7 +467,7 @@ export default function Product() {
                 </button>
               )}
 
-              <div className="flex flex-wrap gap-1.5 mb-6">
+              <div className="flex flex-wrap gap-1.5 mb-4">
                 <span className="pill">{p.generation}</span>
                 <span className="pill">{p.formFactor}</span>
                 <span className="pill">{p.capacityLabel}</span>
@@ -455,9 +492,7 @@ export default function Product() {
                 )}
               </div>
 
-              <ProductDescription description={p.description} />
-
-              <div className="flex items-center gap-3 mb-6">
+              <div className="flex items-center gap-3 mb-4">
                 <span
                   className={`pill ${
                     p.stock === "low" ? "pill-amber" : p.stock === "out" ? "" : "pill-accent"
@@ -477,7 +512,7 @@ export default function Product() {
               </div>
 
               {/* Qty + add to cart */}
-              <div className="flex flex-wrap items-stretch gap-3 mb-5">
+              <div ref={buyRowRef} className="flex flex-wrap items-stretch gap-3 mb-5">
                 <QuantityStepper
                   value={qty}
                   onChange={setQty}
@@ -515,15 +550,17 @@ export default function Product() {
                 ))}
               </ul>
 
+              <ProductDescription description={p.description} />
+
               {/* A visible signal that the details continue below the fold */}
-              <nav aria-label="Product details" className="flex flex-wrap items-center gap-2" data-testid="product-jump-links">
-                <span className="text-[12px] text-neutral-500 mr-1">More below:</span>
+              <nav aria-label="Product details" className="no-scrollbar -mx-6 px-6 flex items-center gap-2 overflow-x-auto sm:mx-0 sm:px-0 sm:flex-wrap" data-testid="product-jump-links">
+                <span className="shrink-0 text-[12px] text-neutral-500 mr-1">More below:</span>
                 {TABS.map((t) => (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => openTab(t.id)}
-                    className="pill text-[11px] py-1 px-2.5 hover:border-white/30"
+                    className="pill shrink-0 text-[11px] py-1 px-2.5 hover:border-white/30"
                     data-testid={`product-jump-${t.id}`}
                   >
                     {t.label} ↓
@@ -537,35 +574,14 @@ export default function Product() {
             </div>
           </div>
 
-          {/* Where it ships and what it costs, one tile per audience, across the full width */}
-          <section className="glass rounded-2xl p-4 sm:p-5 mt-8" aria-label="Shipping and returns" data-testid="product-delivery">
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <div className="mono text-[11px] tracking-widest text-neutral-500">SHIPPING &amp; RETURNS</div>
-              <Link to="/international" className="text-[12px] font-medium underline underline-offset-4">
-                Shipping details →
-              </Link>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {deliveryTiles(p).map(({ icon, title, body }) => (
-                <div key={title} className="flex items-start gap-3 rounded-xl bg-white/5 p-3.5">
-                  <span className="text-[22px] leading-none mt-0.5" aria-hidden="true">{icon}</span>
-                  <div className="min-w-0">
-                    <div className="text-[13.5px] font-semibold">{title}</div>
-                    <div className="text-[12.5px] leading-relaxed text-neutral-500 mt-0.5">{body}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
           {/* TABS */}
           <div ref={detailsRef} id="product-details" className="mt-8 pt-2 scroll-mt-20">
-            <div className="flex flex-wrap gap-1 mb-6" data-testid="product-tabs">
+            <div className="no-scrollbar -mx-6 px-6 flex gap-1 mb-4 overflow-x-auto sm:mx-0 sm:px-0" data-testid="product-tabs">
               {TABS.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => setTab(t.id)}
-                  className="tab-pill"
+                  className="tab-pill shrink-0"
                   data-active={tab === t.id}
                   data-testid={`product-tab-${t.id}`}
                 >
@@ -577,7 +593,7 @@ export default function Product() {
               ))}
             </div>
 
-            <div className="glass rounded-2xl p-6 md:p-8">
+            <div className="glass rounded-2xl p-5 md:p-8">
               {tab === "specs" && <SpecsTable p={p} />}
               {tab === "compat" && (
                 <div data-testid="product-compat-content">
@@ -593,7 +609,7 @@ export default function Product() {
                     <AlertTriangle size={14} className="shrink-0 mt-0.5" />
                     {isStorage(p)
                       ? "Needs a free PCIe x8 or x16 slot with good airflow. Check that your server or motherboard supports PCIe add-in NVMe cards before ordering."
-                      : "Always check your motherboard's official QVL list before purchasing high-speed DDR5 — compatibility is board-and-CPU-dependent."}
+                      : "Check your server or motherboard's supported memory list before ordering. Do not mix RDIMM and LRDIMM."}
                   </div>
 
                   <h4 className="text-[12px] mono text-neutral-500 tracking-widest mt-6 mb-3">
@@ -639,11 +655,9 @@ export default function Product() {
 
           {/* Related */}
           {related.length > 0 && (
-            <div className="mt-16">
-              <div className="section-label mb-4">
-                <span className="num">·</span> More {p.generation}
-              </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" data-testid="product-related">
+            <div className="mt-12">
+              <h2 className="mb-4 text-xl sm:text-2xl font-semibold tracking-tight">More {p.generation}</h2>
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 [&>:last-child:nth-child(odd)]:hidden lg:[&>:last-child:nth-child(odd)]:flex" data-testid="product-related">
                 {related.map((r, i) => (
                   <ProductCard
                     key={r.slug}
@@ -663,8 +677,9 @@ export default function Product() {
           )}
         </div>
 
-        {/* Sticky mobile buy bar */}
+        {/* Sticky mobile buy bar, only while the main buy buttons are off screen */}
         <div
+          hidden={buyRowVisible}
           className="product-buy-bar fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-white/10 bg-black/85 backdrop-blur-xl px-4 py-3 flex items-center gap-3"
           data-testid="mobile-buy-bar"
         >
@@ -672,7 +687,7 @@ export default function Product() {
             <div className="text-lg font-bold leading-none">
               {formatStorePrice(p.price)} <span className="text-[10px] font-medium text-neutral-500">{STORE_CURRENCY_CODE}</span>
             </div>
-            <div className="text-[11px] text-neutral-500 mt-1 truncate">{p.sku}</div>
+            <div className="text-[11px] text-neutral-500 mt-1 truncate">{[p.brand, p.capacityLabel, p.generation].filter(Boolean).join(" ")}</div>
           </div>
           <QuantityStepper
             size="sm"
@@ -703,6 +718,8 @@ export default function Product() {
         alt={p.name}
       />
       <Footer />
+      {/* Room for the buy bar, so it never covers the end of the footer */}
+      <div className="h-16 lg:hidden" aria-hidden="true" />
     </>
   );
 }
@@ -840,11 +857,9 @@ function RecentlyViewedSection({ slugs, currentSlug }) {
 
   if (!items.length) return null;
   return (
-    <div className="mt-16">
-      <div className="section-label mb-4">
-        <span className="num">·</span> Recently viewed
-      </div>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="recently-viewed">
+    <div className="mt-12">
+      <h2 className="mb-4 text-xl sm:text-2xl font-semibold tracking-tight">Recently viewed</h2>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" data-testid="recently-viewed">
         {items.map((r, i) => (
           <ProductCard
             key={r.slug}
