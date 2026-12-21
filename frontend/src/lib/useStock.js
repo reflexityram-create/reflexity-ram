@@ -29,8 +29,6 @@ export function useStock(limit = 12) {
   return {
     loading,
     products: stock.products,
-    // Every public server listing, for pickers that must not be limited to the few newest (home exact parts).
-    catalog: stock.catalog,
     server: stock.products,
     consumer: [],
   };

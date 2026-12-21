@@ -91,22 +91,22 @@ export default function Cart() {
             as="h2"
           />
         ) : (
-          <div className="grid lg:grid-cols-[1fr_360px] gap-8">
+          <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] gap-5 lg:gap-8">
             {/* Items */}
             <div className="flex flex-col gap-3">
               {items.map((item) => (
-                <div key={item.slug} className="glass rounded-xl p-5 flex gap-4" data-testid={`cart-item-${item.slug}`}>
-                  <div className="w-20 h-20 rounded-lg overflow-hidden bg-white/5 shrink-0">
-                    {item.image && <img src={imageUrl(item.image, { width: 160 })} alt={item.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />}
+                <div key={item.slug} className="glass rounded-xl p-4 sm:p-5 flex flex-wrap sm:flex-nowrap gap-4" data-testid={`cart-item-${item.slug}`}>
+                  <div className="w-20 h-20 rounded-lg overflow-hidden bg-white border border-[color:var(--card-border)] p-1 shrink-0">
+                    {item.image && <img src={imageUrl(item.image, { width: 160, trim: true })} alt={item.name} className="w-full h-full object-contain" loading="lazy" decoding="async" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <Link to={`/shop/${item.slug}`} className="text-[14px] font-semibold hover:text-white/80 line-clamp-2">
                       {item.name}
                     </Link>
-                    <div className="mono text-[11px] text-neutral-500 mt-0.5">{item.sku}</div>
+                    <div className="mono text-[11px] text-neutral-500 mt-0.5 break-words">{item.sku}</div>
                     <div className="text-[15px] font-bold mt-2">{formatStorePrice(item.price)}</div>
                   </div>
-                  <div className="flex flex-col items-end gap-3">
+                  <div className="basis-full sm:basis-auto flex items-center justify-between sm:flex-col sm:items-end sm:justify-start gap-3">
                     <button
                       type="button"
                       onClick={() => removeFromCart(item)}

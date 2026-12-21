@@ -6,10 +6,10 @@ import { ACCEPTED_PAYMENTS_SENTENCE } from "@/lib/payments";
 export default function Footer() {
   return (
     <footer
-      className="relative z-10 border-t border-white/5 mt-24 pt-16 pb-10"
+      className="relative z-10 border-t border-white/5 mt-12 md:mt-16 pt-10 md:pt-12 pb-8"
       data-testid="site-footer"
     >
-      <div className="container-tight grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
+      <div className="container-tight grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 pb-8 md:pb-10">
         {/* LEFT: Brand */}
         <div>
           <div className="flex items-center gap-2.5 mb-3">
@@ -19,10 +19,7 @@ export default function Footer() {
             </div>
           </div>
           <p className="text-[12px] text-neutral-400 leading-relaxed mb-3">
-            Independent online memory retailer based in Toronto, Ontario, Canada.
-          </p>
-          <p className="text-[12px] text-neutral-500">
-            Server RAM · DDR4 · DDR5
+            Independent online retailer of server RAM and SSDs, based in Toronto, Ontario, Canada.
           </p>
           <p className="text-[12px] text-neutral-500 mt-3" data-testid="footer-payments">
             Secure checkout by Stripe. {ACCEPTED_PAYMENTS_SENTENCE}
@@ -34,7 +31,7 @@ export default function Footer() {
           <div className="mono text-[10px] text-neutral-500 uppercase tracking-widest mb-4">
             Support
           </div>
-          <div className="tap-list flex flex-col gap-2.5 text-[13px]">
+          <div className="tap-list grid grid-cols-2 gap-x-4 md:flex md:flex-col md:gap-2.5 text-[13px]">
             <Link to="/shipping" className="text-neutral-300 hover:text-white transition-colors">Shipping</Link>
             <Link to="/international" className="text-neutral-300 hover:text-white transition-colors">International Orders</Link>
             <Link to="/returns" className="text-neutral-300 hover:text-white transition-colors">Returns</Link>
@@ -45,7 +42,7 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* RIGHT: Contact & Status */}
+        {/* RIGHT: Contact */}
         <div>
           <a
             href="mailto:reflexityram@gmail.com"
@@ -55,10 +52,6 @@ export default function Footer() {
           >
             reflexityram@gmail.com
           </a>
-          <div className="mt-4 flex items-center gap-2 text-[11px] mono text-neutral-500" data-testid="footer-status">
-            <span className="dot dot-green pulse-dot" />
-            Operational
-          </div>
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12px]">
             <Link to="/terms" className="text-neutral-400 hover:text-white transition-colors">Terms</Link>
             <Link to="/privacy" className="text-neutral-400 hover:text-white transition-colors">Privacy</Link>

@@ -51,7 +51,7 @@ test("phones get a comfortable hit area on the header logo, the back links and t
   ]);
   assert.match(css, /@media \(max-width: 767px\) \{[^}]*\.tap-min \{ min-height: 40px; \}[\s\S]*?\.tap-target \{[^}]*min-height: 40px;[\s\S]*?\.tap-list > a \{[^}]*min-height: 40px;/);
   assert.match(header, /className="tap-min flex items-center gap-2 sm:gap-3 shrink-0 mr-2 sm:mr-8"\s+data-testid="header-logo-link"/);
-  assert.match(footer, /className="tap-list flex flex-col gap-2\.5 text-\[13px\]"/);
+  assert.match(footer, /className="tap-list grid grid-cols-2 gap-x-4 md:flex md:flex-col md:gap-2\.5 text-\[13px\]"/);
   assert.match(product, /className="tap-target inline-flex[^"]*"\s+data-testid="product-back-link"/);
   assert.doesNotMatch(shop, /\/categories|shop-back-to-categories/, "the store has no category page to go back to");
   assert.match(guides, /<Link to="\/guides" className="tap-target inline-flex/);
@@ -98,4 +98,15 @@ test("the loading skeletons stop shimmering for people who ask for reduced motio
   const css = await read("../src/index.css");
   const block = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.skeleton\s*\{([^}]*)\}/)?.[1] ?? "";
   assert.match(block, /animation:\s*none/);
+});
+
+test("the phone buy bar sits outside <main>, so the footer cannot cover it and take its taps", async () => {
+  const product = await read("../src/pages/Product.jsx");
+  assert.ok(product.indexOf('data-testid="mobile-buy-bar"') > product.lastIndexOf("</main>"), "main is a layer (z-index 2) below the footer (z-10)");
+});
+
+test("the product page keeps the buy box before specs and shipping in the document, so Tab follows what people see", async () => {
+  const product = await read("../src/pages/Product.jsx");
+  const at = (id) => product.indexOf(`data-testid="${id}"`);
+  assert.ok(at("product-main-image-btn") < at("product-add-to-cart-btn") && at("product-add-to-cart-btn") < at("product-delivery"));
 });

@@ -22,6 +22,6 @@ export default function Reviews() {
     <Link to="/shop" className="text-sm underline underline-offset-4" style={{ color: "var(--fg-muted)" }}>Browse RAM</Link>
     <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight mt-5">Reviews</h1>
     <p className="mt-4 max-w-2xl leading-relaxed" style={{ color: "var(--fg-muted)" }}>Feedback from verified buyers of our server memory.</p>
-    {data.summary.count > 0 ? <StoreReviewsSection data={data} number="01" showAll={false} /> : <p className="mt-8 text-sm" role="status">{status === "loading" ? "Loading customer reviews…" : status === "error" ? "Customer reviews are temporarily unavailable. Please try again later." : "No published customer reviews yet."}</p>}
+    {data.summary.count > 0 ? <StoreReviewsSection data={data} showAll={false} /> : <p className="mt-8 text-sm" role="status">{status === "loading" ? "Loading customer reviews…" : status === "error" ? "Customer reviews are temporarily unavailable. Please try again later." : "No published customer reviews yet."}</p>}
   </main><Footer /></>;
 }

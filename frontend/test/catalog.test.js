@@ -96,7 +96,7 @@ test("the restored navigation and account flow retain the original ITAD, commerc
     readFile(new URL("../src/App.jsx", import.meta.url), "utf8"),
   ]);
 
-  for (const label of ["Shop RAM", "Wholesale", "Liquidation", "Support", "Guides"]) {
+  for (const label of ["Shop", "Wholesale", "Liquidation", "Support", "Guides"]) {
     assert.match(header, new RegExp(label));
   }
   assert.match(authModal, /Continue with Google/);
@@ -106,10 +106,10 @@ test("the restored navigation and account flow retain the original ITAD, commerc
 });
 
 // 2026-11-17: the shop sells server RAM only, so the one-card category page was a dead step between "Shop RAM" and the store.
-test("Shop RAM opens the store itself and the old category address redirects there", async () => {
+test("Shop opens the store itself and the old category address redirects there", async () => {
   const [header, app, guides] = await Promise.all(["../src/components/Header.jsx", "../src/App.jsx", "../src/pages/Guides.jsx"]
     .map((path) => readFile(new URL(path, import.meta.url), "utf8")));
-  assert.match(header, /\{ to: "\/shop", label: "Shop RAM" \}/);
+  assert.match(header, /\{ to: "\/shop", label: "Shop" \}/);
   assert.match(header, /<Link\s+to="\/shop"\s+className="mobile-shop-shortcut/);
   assert.doesNotMatch(header, /to: "\/categories"|to="\/categories"/);
   assert.match(app, /<Route path="\/categories" element=\{<Navigate to="\/shop" replace \/>\} \/>/);
@@ -158,7 +158,7 @@ test("the public server catalog is a full-width inventory grid without redundant
   assert.doesNotMatch(productCard, /p\.ecc|>ECC</);
   assert.match(productCard, /formatStorePrice\(p\.price\)/);
   assert.match(productCard, /p\.compareAt > p\.price/);
-  assert.match(home, /AVAILABLE INVENTORY/);
+  assert.match(home, /More in the shop/);
   assert.doesNotMatch(home, /FEATURED STOCK|featured stock/i);
 });
 

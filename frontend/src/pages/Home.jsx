@@ -16,7 +16,6 @@ import {
 } from "@/lib/currency";
 import { useSEO } from "@/lib/seo";
 import { useStock } from "@/lib/useStock";
-import { pickHomeExactParts } from "@/lib/homeProducts";
 import { reviewsApi } from "@/lib/api";
 import { EMPTY_REVIEWS, normalizeStoreReviews } from "@/lib/reviews";
 import { RatingSummary, StoreReviewsSection } from "@/components/CustomerReviews";
@@ -40,7 +39,7 @@ function FeaturedProduct({ p }) {
       style={{ textDecoration: "none" }}
       data-testid="home-featured"
     >
-      <div className="relative bg-white aspect-[2/1] px-6 py-7 sm:px-9 sm:py-9">
+      <div className="relative bg-white aspect-[5/2] px-6 pt-10 pb-4 sm:px-9 sm:pt-12 sm:pb-6">
         {image && (
           <img
             src={imageUrl(image, { width: 1280, trim: true })}
@@ -79,17 +78,35 @@ function FeaturedProduct({ p }) {
   );
 }
 
+// Closes the inventory grid: it takes whatever is left of the last row (two columns on phones, three on desktop).
+function BulkTile({ count }) {
+  const phone = count % 2 === 0 ? "col-span-2" : "col-span-1";
+  const desktop = ["lg:col-span-3", "lg:col-span-2", "lg:col-span-1"][count % 3];
+  return (
+    <Link
+      to="/wholesale"
+      className={`callout-brand card-hover rounded-xl p-4 sm:p-6 flex flex-col justify-center gap-2 ${phone} ${desktop}`}
+      data-testid="home-bulk"
+    >
+      <span className="callout-title text-[15px] sm:text-lg font-semibold tracking-tight">Buying in volume?</span>
+      <span className="callout-body text-[13px] sm:text-[14px] leading-snug">Tell us the part number and quantity.</span>
+      <span className="callout-title mt-1 inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-semibold">
+        Get bulk pricing <ArrowRight size={15} aria-hidden="true" />
+      </span>
+    </Link>
+  );
+}
+
 export default function Home() {
   useSEO({
     title: "Server RAM in Canada — Tested DDR4 & DDR5",
     description:
       "Tested Server RAM, including individual modules and small lots, shipped from Toronto.",
   });
-  const { loading, products, catalog } = useStock(6);
+  const { loading, products } = useStock(6);
   const publicProducts = products.filter(isPublicServerRam);
   const featured = pickFeatured(publicProducts);
   const rest = publicProducts.filter((p) => p !== featured);
-  const exactParts = pickHomeExactParts(catalog);
   const [storeReviews, setStoreReviews] = useState(EMPTY_REVIEWS);
 
   useEffect(() => {
@@ -105,11 +122,11 @@ export default function Home() {
       <Header />
       <main className="page" data-testid="home-page">
         <section>
-          <div className="container-tight pt-8 sm:pt-12 pb-14">
+          <div className="container-tight pt-4 sm:pt-10 pb-4">
             <div className="grid lg:grid-cols-[1fr_1.1fr] gap-8 lg:gap-12 items-center">
               <div>
                 <div className="section-label mb-4">
-                  <span className="num">01</span> SERVER RAM · TORONTO
+                  Server RAM &amp; SSDs · Toronto
                 </div>
                 <h1 className="display-2 max-w-[15ch]">
                   Memory that's been <span className="hl">tested first.</span>
@@ -124,7 +141,7 @@ export default function Home() {
                   {formatStorePriceWithCode(STANDARD_SHIPPING_PRICE, 0)} flat in Canada ({formatStorePriceWithCode(LARGE_ORDER_SHIPPING_PRICE, 0)} for {LARGE_ORDER_MIN_STICKS}+ sticks); abroad, Canada Post's price at checkout.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link to="/shop" className="btn-primary">Shop all RAM <ArrowRight size={15} /></Link>
+                  <Link to="/shop" className="btn-primary">Shop all <ArrowRight size={15} /></Link>
                   <Link to="/wholesale" className="btn-secondary">Bulk pricing</Link>
                 </div>
                 <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px]" style={{ color: "var(--fg-muted)" }}>
@@ -148,47 +165,13 @@ export default function Home() {
               </div>
             </div>
 
-            {loading ? (
-              <div className="mt-12 skeleton rounded-xl h-[481px] md:h-[228px] lg:h-[188px]" aria-hidden="true" data-testid="home-exact-parts-loading" />
-            ) : exactParts.length > 0 && (
-              <section className="mt-12" aria-labelledby="home-exact-parts">
-                <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-                  <div>
-                    <div className="section-label mb-2"><span className="num">SHOP</span> EXACT PARTS</div>
-                    <h2 id="home-exact-parts" className="text-xl sm:text-2xl font-semibold tracking-tight">In-stock modules by model</h2>
-                  </div>
-                  <Link to="/guides/how-to-identify-ram" className="min-h-11 inline-flex items-center text-[13px] underline underline-offset-4" style={{ color: "var(--fg-muted)" }}>
-                    Identify your RAM first <ArrowRight size={14} className="inline" />
-                  </Link>
-                </div>
-                <div className="grid gap-3 md:grid-cols-3">
-                  {exactParts.map((p) => (
-                    <Link
-                      key={p.slug}
-                      to={`/shop/${p.slug}`}
-                      className="glass card-hover rounded-xl p-4 min-h-11 transition-colors"
-                      data-testid={`home-exact-part-${p.slug}`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="mono text-[12px] tracking-wide uppercase" style={{ color: "var(--fg-faint)" }}>
-                            {[p.brand, p.capacityLabel, p.generation, p.formFactor].filter(Boolean).join(" · ")}
-                          </div>
-                          <div className="mt-2 text-[15px] font-semibold break-words">{p.mpn}</div>
-                        </div>
-                        <ArrowRight size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
-                      </div>
-                      <div className="mt-2 text-[12px]" style={{ color: "var(--fg-muted)" }}>{p.stockLabel || "Available"}</div>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
-
             {(loading || rest.length > 0) && (
               <>
-                <div className="section-label mt-14 mb-5">
-                  <span className="num">02</span> AVAILABLE INVENTORY
+                <div className="mt-12 mb-3 flex flex-wrap items-center justify-between gap-x-4">
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight">More in the shop</h2>
+                  <Link to="/guides/how-to-identify-ram" className="min-h-11 inline-flex items-center text-[13px] underline underline-offset-4" style={{ color: "var(--fg-muted)" }}>
+                    How to identify your RAM
+                  </Link>
                 </div>
                 {loading ? (
                   <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
@@ -207,22 +190,13 @@ export default function Home() {
                         itemListName="Home inventory"
                       />
                     ))}
+                    <BulkTile count={rest.length} />
                   </div>
                 )}
               </>
             )}
 
-            <StoreReviewsSection data={storeReviews} number={rest.length > 0 || loading ? "03" : "02"} />
-
-            <div className="callout-brand mt-14 rounded-xl px-6 py-5 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="callout-title font-semibold">Buying in volume?</div>
-                <div className="callout-body text-[14px]">
-                  We do wholesale on server pulls — tell us the SKU and quantity.
-                </div>
-              </div>
-              <Link to="/wholesale" className="btn-primary">Get bulk pricing</Link>
-            </div>
+            <StoreReviewsSection data={storeReviews} />
           </div>
         </section>
       </main>

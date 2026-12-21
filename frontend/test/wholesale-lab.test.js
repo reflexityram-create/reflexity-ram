@@ -140,10 +140,10 @@ test("wholesale cards open a dedicated detail route like regular shop products",
     'className="glass card-hover rounded-xl overflow-hidden flex flex-col fade-up"',
     'className="relative aspect-[2/1] bg-white overflow-hidden px-3 py-4 sm:px-5 sm:py-5"',
     'className="w-full h-full object-contain"',
-    'className="mono text-[10px] text-neutral-500 tracking-widest uppercase mb-1.5"',
+    'className="mono text-[10px] sm:text-[11px] text-neutral-500 tracking-wide uppercase mb-1.5"',
   ]) {
     assert.ok(page.includes(part), `lot card: ${part}`);
-    assert.ok(productCard.includes(part.replace("text-[10px]", "text-[9px] sm:text-[10px]")) || productCard.includes(part), `product card: ${part}`);
+    assert.ok(productCard.includes(part), `product card: ${part}`);
   }
   assert.doesNotMatch(page, /🇨🇦|🇺🇸|bg-black\/50|backdrop-blur/);
   assert.match(detail, /export function WholesaleLotDetail/);

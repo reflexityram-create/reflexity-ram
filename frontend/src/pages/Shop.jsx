@@ -68,8 +68,8 @@ export default function Shop() {
     <>
       <Header />
       <main className="page" data-testid="shop-page">
-        <div className="container-tight pt-10 pb-16">
-          <div className="mb-8 pb-6 border-b border-white/5">
+        <div className="container-tight pt-4 sm:pt-8 pb-4">
+          <div className="mb-5 sm:mb-8 pb-4 sm:pb-6 border-b border-white/5">
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{publicProducts.some(isStorage) ? "Server RAM & SSDs" : "Server RAM"}</h1>
             <p className="text-[13px] text-neutral-500 mt-1.5">
               {loading ? "Loading…" : `${publicProducts.length} ${publicProducts.length === 1 ? "product" : "products"} available`}

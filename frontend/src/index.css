@@ -305,8 +305,9 @@ html.light .callout-brand .callout-body {
     transform: rotate(-1.2deg);
 }
 
-/* Gradient display heading */
+/* Gradient display heading (the padding keeps the tails of g, p and y inside the painted box) */
 .display-grad {
+    padding-bottom: 0.14em;
     background: linear-gradient(
         180deg,
         var(--display-grad-0) 0%,
@@ -664,7 +665,7 @@ html.light .section-label .num {
 @keyframes fadeUp {
     from {
         opacity: 0;
-        transform: translateY(18px);
+        transform: translateY(8px);
     }
     to {
         opacity: 1;
@@ -672,7 +673,7 @@ html.light .section-label .num {
     }
 }
 .fade-up {
-    animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes shimmer {
@@ -770,6 +771,11 @@ html.light .section-label .num {
     color: var(--tab-fg-active);
 }
 
+/* Rows of pills that scroll sideways on phones */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.product-buy-bar[hidden] { display: none; }
+
 /* Card hover — yellow edge + lift */
 .card-hover {
     transition:
@@ -782,18 +788,6 @@ html.light .section-label .num {
     transform: translateY(-4px);
     border-color: var(--border-hover);
     box-shadow: 0 12px 30px -18px var(--btn-primary-shadow);
-}
-
-/* Section headings get a short yellow underline */
-.display-2::after,
-.display-3::after {
-    content: "";
-    display: block;
-    width: 34px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--brand-yellow);
-    margin-top: 0.55rem;
 }
 
 /* Focus ring in brand yellow */
@@ -831,8 +825,8 @@ html.light .section-label .num {
 .page {
     position: relative;
     z-index: 2;
-    min-height: 100vh;
-    padding-top: 5rem;
+    min-height: calc(100vh - 12rem);
+    padding-top: 4.5rem;
 }
 
 /* Display headings */

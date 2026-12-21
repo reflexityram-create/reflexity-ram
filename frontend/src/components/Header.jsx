@@ -12,9 +12,9 @@ import AuthModal from "@/components/AuthModal";
 import useCartStore from "@/lib/cartStore";
 import useAuthStore from "@/lib/authStore";
 
-// We only sell server RAM, so "Shop RAM" opens the store itself; /categories redirects there.
+// There is one catalog (server RAM and SSDs), so "Shop" opens the store itself; /categories redirects there.
 const NAV = [
-  { to: "/shop", label: "Shop RAM" },
+  { to: "/shop", label: "Shop" },
   { to: "/wholesale", label: "Wholesale" },
   { to: "/liquidators", label: "Liquidation" },
   { to: "/support", label: "Support" },
@@ -77,7 +77,7 @@ export default function Header() {
           <Link
             to="/shop"
             className="mobile-shop-shortcut lg:hidden"
-            aria-label="Shop RAM"
+            aria-label="Shop"
             data-testid="mobile-shop-shortcut"
           >
             Shop <ArrowUpRight size={13} aria-hidden="true" />
