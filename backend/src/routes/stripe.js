@@ -9,6 +9,7 @@ const { sendPaymentNoticeEmail } = require('../utils/email');
 const {
   toStripeShippingOptions,
   resolveCartShippingPrice,
+  stickCount,
   ALLOWED_SHIPPING_COUNTRIES,
   CURRENCY,
   FASTER_SHIPPING_TRANSIT_DAYS,
@@ -174,7 +175,7 @@ router.post('/create-checkout-session', optionalAuth, async (req, res) => {
       if (!INTERNATIONAL_COUNTRIES.includes(country)) {
         return res.status(400).json({ error: 'Website checkout does not ship there. Email us for a quote.' });
       }
-      const sticks = shippingLines.reduce((n, line) => n + line.qty, 0);
+      const sticks = stickCount(shippingLines);
       const options = await internationalOptions({ country, sticks });
       internationalService = options.find((o) => o.serviceCode === req.body?.shipping?.serviceCode);
       if (!internationalService) return res.status(400).json({ error: 'Choose a shipping option again.' });

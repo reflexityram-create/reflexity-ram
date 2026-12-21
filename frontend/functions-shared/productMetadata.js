@@ -10,6 +10,7 @@ const VALID_SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/;
 // Shipping and Returns policies (src/pages/policies), backend/src/config/shipping.js and the
 // Google Merchant Center shipping and return settings.
 const STANDARD_SHIPPING_PRICE = 14;
+const SSD_SHIPPING_PRICE = 25;
 const SHIPPING_COUNTRIES = ["CA"];
 // The saved Returns policy has no country limit. These are the countries Google lists the shop in, the same ones the
 // Merchant Center return policies cover (created 2026-10-05); keep them in sync with the feed's data source.
@@ -23,10 +24,11 @@ const TRANSIT_DAYS = { min: 3, max: 6 };
 const RETURN_WINDOW_DAYS = 30;
 
 function shippingRateFor(product) {
+  const standard = isStorage(product) ? SSD_SHIPPING_PRICE : STANDARD_SHIPPING_PRICE;
   const raw = product?.shippingPrice;
-  if (raw === undefined || raw === null || raw === "") return STANDARD_SHIPPING_PRICE;
+  if (raw === undefined || raw === null || raw === "") return standard;
   const value = Number(raw);
-  return Number.isFinite(value) && value >= 0 ? value : STANDARD_SHIPPING_PRICE;
+  return Number.isFinite(value) && value >= 0 ? value : standard;
 }
 
 function days(range) {
@@ -90,7 +92,10 @@ export function withSiteName(title) {
   return text.endsWith(SITE_NAME) ? text : `${text} — ${SITE_NAME}`;
 }
 
+const isStorage = (product) => product?.generation === "NVMe";
+
 const speedLabelFor = (product) => {
+  if (isStorage(product)) return product.generation;
   const speed = Number(product?.speed);
   return product?.generation ? (speed > 0 ? `${product.generation}-${speed}` : product.generation) : "";
 };
@@ -126,7 +131,7 @@ export function productSeoDescription(product, maxLength = 160) {
   const spec = [product?.capacityLabel, speedLabelFor(product), product?.ecc ? "ECC" : "", product?.formFactor].filter(Boolean).join(" ");
   if (!spec) return "";
   return normalizeText([
-    `${manufacturerOf(product)} ${spec} server memory${product?.mpn ? `, part number ${product.mpn}` : ""}.`,
+    `${manufacturerOf(product)} ${spec} ${isStorage(product) ? "server SSD" : "server memory"}${product?.mpn ? `, part number ${product.mpn}` : ""}.`,
     product?.condition ? `${product.condition}.` : "",
     product?.warranty ? `${product.warranty} warranty.` : "",
     "Ships from Toronto, Canada.",
@@ -141,7 +146,7 @@ export function buildProductSchema(product, { url, description, images, now = Da
   const manufacturer = manufacturerOf(product);
   const properties = [
     ["Generation", product?.generation], ["Form Factor", product?.formFactor], ["Capacity", product?.capacityLabel],
-    ["Speed", product?.speedLabel], ["CAS Latency", product?.cas], ["ECC", product?.ecc ? "Yes" : "No"],
+    ["Speed", product?.speedLabel], ["CAS Latency", product?.cas], ["ECC", isStorage(product) ? "" : product?.ecc ? "Yes" : "No"],
   ].filter(([, value]) => value).map(([name, value]) => ({ "@type": "PropertyValue", name, value: normalizeText(String(value), 60) }));
   return {
     "@context": "https://schema.org",
@@ -286,13 +291,13 @@ export function injectProductMetadata(html, product, requestedSlug) {
     ["Manufacturer part number", product.mpn], ["SKU", sku],
     ["Condition", product.condition], ["Warranty", product.warranty],
     ["CAS latency", product.cas],
-    ["ECC", typeof product.ecc === "boolean" ? (product.ecc ? "Yes" : "No") : ""],
+    ["ECC", typeof product.ecc === "boolean" && !isStorage(product) ? (product.ecc ? "Yes" : "No") : ""],
   ].map(([label, value]) => [label, normalizeText(value, 160)]).filter(([, value]) => value);
   const details = specifications.map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join("");
   const hasPrice = product.price !== null && product.price !== undefined && product.price !== "" && Number.isFinite(Number(product.price)) && Number(product.price) >= 0;
   const price = hasPrice ? `<p>Price: CA$${Number(product.price).toFixed(2)}</p>` : "";
   const availability = { in: "In stock", low: "Low stock", out: "Out of stock" }[product.stock];
-  const body = `<div id="root"><main data-edge-content="product"><nav><a href="/">Reflexity RAM</a> · <a href="/shop">Shop tested RAM</a> · <a href="/guides">Compatibility guides</a></nav><article><h1>${escapeHtml(name)}</h1><img src="${escapeHtml(metadata.imageUrl)}" alt="${escapeHtml(name)}" /><p>${escapeHtml(description)}</p>${price}${availability ? `<p>${availability}</p>` : ""}<h2>Product specifications</h2><dl>${details}</dl><p><a href="/shipping">Shipping information</a> · <a href="/returns">Returns policy</a> · <a href="/warranty">Warranty coverage</a></p><p><a href="/support">Ask about compatibility</a> · <a href="/guides/ecc-rdimm-udimm-explained">ECC, RDIMM and LRDIMM guide</a></p></article></main></div>`;
+  const body = `<div id="root"><main data-edge-content="product"><nav><a href="/">Reflexity RAM</a> · <a href="/shop">Shop tested RAM</a> · <a href="/guides">Compatibility guides</a></nav><article><h1>${escapeHtml(name)}</h1><img src="${escapeHtml(metadata.imageUrl)}" alt="${escapeHtml(name)}" /><p>${escapeHtml(description)}</p>${price}${availability ? `<p>${availability}</p>` : ""}<h2>Product specifications</h2><dl>${details}</dl><p><a href="/shipping">Shipping information</a> · <a href="/returns">Returns policy</a> · <a href="/warranty">Warranty coverage</a></p><p><a href="/support">Ask about compatibility</a>${isStorage(product) ? "" : ` · <a href="/guides/ecc-rdimm-udimm-explained">ECC, RDIMM and LRDIMM guide</a>`}</p></article></main></div>`;
   return output.replace(/<div\s+id=(['"])root\1\s*><\/div>/i, () => body);
 }
 

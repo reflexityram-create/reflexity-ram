@@ -178,7 +178,7 @@ test('the product page, checkout and shipping policies state the stick-count shi
   ]);
   assert.match(currency, /export const LARGE_ORDER_MIN_STICKS = 3;/);
   assert.match(currency, /export const LARGE_ORDER_SHIPPING_PRICE = 25;/);
-  assert.match(product, /hasOwnShippingPrice\(p\)\s*\? ""\s*: ` \(\$\{formatStorePriceWithCode\(LARGE_ORDER_SHIPPING_PRICE, 0\)\} for \$\{LARGE_ORDER_MIN_STICKS\}\+ sticks\)`/);
+  assert.match(product, /hasOwnShippingPrice\(p\) \|\| isStorage\(p\)\s*\? ""\s*: ` \(\$\{formatStorePriceWithCode\(LARGE_ORDER_SHIPPING_PRICE, 0\)\} for \$\{LARGE_ORDER_MIN_STICKS\}\+ sticks\)`/);
   assert.match(checkout, /STANDARD_SHIPPING_TRACKING_NOTE/);
   assert.match(shipping, /\$14 CAD without tracking for 1–2 sticks, or \$25 CAD with tracking for 3 or more/);
   assert.match(international, /\$14 CAD for 1–2 sticks and \$25 CAD for 3 or more/);

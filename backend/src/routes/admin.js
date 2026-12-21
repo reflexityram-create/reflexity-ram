@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
 const User = require('../models/User');
+const { GENERATIONS, FORM_FACTORS, kindMatches } = require('../utils/productKinds');
 const { validate } = require('../middleware/validate');
 const { authenticate, requireAdmin, denyDeviceSession } = require('../middleware/auth');
 const { notifyShipment } = require('../utils/shippingNotifications');
@@ -107,7 +108,7 @@ router.get(
     queryValidator('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
     queryValidator('search').optional().trim().escape(),
     queryValidator('stock').optional().isIn(['in', 'low', 'out']),
-    queryValidator('generation').optional().isIn(['DDR4', 'DDR5']),
+    queryValidator('generation').optional().isIn(GENERATIONS),
   ],
   validate,
   async (req, res) => {
@@ -160,8 +161,9 @@ router.post(
     body('sku').trim().notEmpty().withMessage('SKU required'),
     body('name').trim().notEmpty().withMessage('Name required').isLength({ max: 200 }),
     body('line').isIn(['Desktop', 'Laptop', 'Server']).withMessage('Invalid line'),
-    body('generation').isIn(['DDR4', 'DDR5']).withMessage('Invalid generation'),
-    body('formFactor').isIn(['UDIMM', 'SO-DIMM', 'RDIMM', 'LRDIMM']).withMessage('Invalid form factor'),
+    body('generation').isIn(GENERATIONS).withMessage('Invalid generation'),
+    body('formFactor').isIn(FORM_FACTORS).withMessage('Invalid form factor')
+      .bail().custom((value, { req }) => kindMatches(req.body.generation, value)).withMessage('NVMe goes with the PCIe AIC form factor'),
     body('capacity').isNumeric().withMessage('Capacity must be a number'),
     body('capacityLabel').trim().notEmpty(),
     body('speed').isNumeric().withMessage('Speed must be a number'),
@@ -237,6 +239,11 @@ router.patch(
       // Validate line if provided
       if (req.body.line !== undefined && !['Desktop', 'Laptop', 'Server'].includes(req.body.line)) {
         return res.status(400).json({ error: 'Invalid line' });
+      }
+      // The product form always sends the two together; a lone change could make half an SSD out of a RAM stick.
+      if ((req.body.generation !== undefined || req.body.formFactor !== undefined)
+        && !kindMatches(req.body.generation, req.body.formFactor)) {
+        return res.status(400).json({ error: 'NVMe goes with the PCIe AIC form factor' });
       }
       // Validate condition if provided
       if (req.body.condition !== undefined && !['New', 'Open Box — Tested', 'Refurbished — Tested', 'Used'].includes(req.body.condition)) {
