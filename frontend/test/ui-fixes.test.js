@@ -99,3 +99,14 @@ test("the loading skeletons stop shimmering for people who ask for reduced motio
   const block = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.skeleton\s*\{([^}]*)\}/)?.[1] ?? "";
   assert.match(block, /animation:\s*none/);
 });
+
+test("the phone buy bar sits outside <main>, so the footer cannot cover it and take its taps", async () => {
+  const product = await read("../src/pages/Product.jsx");
+  assert.ok(product.indexOf('data-testid="mobile-buy-bar"') > product.lastIndexOf("</main>"), "main is a layer (z-index 2) below the footer (z-10)");
+});
+
+test("the product page keeps the buy box before specs and shipping in the document, so Tab follows what people see", async () => {
+  const product = await read("../src/pages/Product.jsx");
+  const at = (id) => product.indexOf(`data-testid="${id}"`);
+  assert.ok(at("product-main-image-btn") < at("product-add-to-cart-btn") && at("product-add-to-cart-btn") < at("product-delivery"));
+});

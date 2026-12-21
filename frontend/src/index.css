@@ -305,8 +305,9 @@ html.light .callout-brand .callout-body {
     transform: rotate(-1.2deg);
 }
 
-/* Gradient display heading */
+/* Gradient display heading (the padding keeps the tails of g, p and y inside the painted box) */
 .display-grad {
+    padding-bottom: 0.14em;
     background: linear-gradient(
         180deg,
         var(--display-grad-0) 0%,

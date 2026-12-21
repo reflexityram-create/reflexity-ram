@@ -98,6 +98,15 @@ export default function Product() {
     setTab(id);
     detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  // On phones the tab row scrolls sideways: bring the chosen tab into view (the row only, not the page).
+  const tabsRef = useRef(null);
+  useEffect(() => {
+    const row = tabsRef.current;
+    const active = row?.querySelector('[data-active="true"]');
+    if (!active) return;
+    const [r, a] = [row.getBoundingClientRect(), active.getBoundingClientRect()];
+    if (a.left < r.left || a.right > r.right) row.scrollLeft += a.left - r.left - (r.width - a.width) / 2;
+  }, [tab]);
   const [modalOpen, setModalOpen] = useState(false);
   const [skuCopied, setSkuCopied] = useState(false);
   const [reviewData, setReviewData] = useState({ reviews: [], summary: { count: 0, average: 0 } });
@@ -355,11 +364,11 @@ export default function Product() {
             <ChevronLeft size={14} /> Back to shop
           </Link>
 
-          {/* On phones the left column dissolves (display: contents) so the buy box comes straight after the photo. */}
-          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-            <div className="contents lg:block">
+          {/* Photo, buy box, then specs and shipping: that order on a phone and for the keyboard. On desktop the buy box is the
+              right column and the last block sits under the photo. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.1fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-14">
               {/* Gallery */}
-              <div className="order-1 lg:order-none">
+              <div>
               <button
                 className="block w-full glass rounded-2xl overflow-hidden aspect-[2/1] sm:aspect-[16/9] cursor-zoom-in !bg-white p-4 sm:p-8"
                 type="button"
@@ -407,32 +416,8 @@ export default function Product() {
                 </div>
               )}
               </div>
-              <KeySpecs p={p} onMore={() => openTab("specs")} className="hidden lg:block mt-5" />
-
-            {/* Where it ships and what it costs, one row per audience */}
-            <section className="glass rounded-2xl p-4 sm:p-5 order-3 lg:order-none lg:mt-5" aria-label="Shipping and returns" data-testid="product-delivery">
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <div className="mono text-[11px] tracking-widest text-neutral-500">SHIPPING &amp; RETURNS</div>
-                <Link to="/international" className="text-[12px] font-medium underline underline-offset-4">
-                  Shipping details →
-                </Link>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
-                {deliveryTiles(p).map(({ icon, title, body }) => (
-                  <div key={title} className="flex items-start gap-3">
-                    <span className="text-[18px] leading-none mt-0.5" aria-hidden="true">{icon}</span>
-                    <div className="min-w-0">
-                      <div className="text-[13.5px] font-semibold">{title}</div>
-                      <div className="text-[12.5px] leading-relaxed text-neutral-500 mt-0.5">{body}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-            </div>
-
             {/* Right column */}
-            <div className="order-2 lg:order-none">
+            <div className="lg:col-start-2 lg:row-start-1 lg:row-span-2">
               <div className="flex items-center gap-2 mb-3">
                 <span className="mono text-[11px] text-neutral-500 tracking-widest">{p.sku}</span>
                 <button
@@ -572,11 +557,36 @@ export default function Product() {
                 {p.note}
               </div>
             </div>
+
+            <div className="lg:col-start-1 lg:row-start-2">
+              <KeySpecs p={p} onMore={() => openTab("specs")} className="hidden lg:block" />
+
+            {/* Where it ships and what it costs, one row per audience */}
+            <section className="glass rounded-2xl p-4 sm:p-5 lg:mt-5" aria-label="Shipping and returns" data-testid="product-delivery">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="mono text-[11px] tracking-widest text-neutral-500">SHIPPING &amp; RETURNS</div>
+                <Link to="/international" className="text-[12px] font-medium underline underline-offset-4">
+                  Shipping details →
+                </Link>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
+                {deliveryTiles(p).map(({ icon, title, body }) => (
+                  <div key={title} className="flex items-start gap-3">
+                    <span className="text-[18px] leading-none mt-0.5" aria-hidden="true">{icon}</span>
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-semibold">{title}</div>
+                      <div className="text-[12.5px] leading-relaxed text-neutral-500 mt-0.5">{body}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+            </div>
           </div>
 
           {/* TABS */}
           <div ref={detailsRef} id="product-details" className="mt-8 pt-2 scroll-mt-20">
-            <div className="no-scrollbar -mx-6 px-6 flex gap-1 mb-4 overflow-x-auto sm:mx-0 sm:px-0" data-testid="product-tabs">
+            <div className="no-scrollbar -mx-6 px-6 flex gap-1 mb-4 overflow-x-auto sm:mx-0 sm:px-0" ref={tabsRef} data-testid="product-tabs">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -605,24 +615,28 @@ export default function Product() {
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-5 flex gap-2 p-3.5 rounded-lg border border-amber-500/20 bg-amber-500/5 text-[12px] text-amber-200 leading-relaxed">
+                  <div className="mt-5 flex gap-2 p-3.5 rounded-lg border border-amber-500/20 bg-amber-500/5 text-[12px] text-amber-800 dark:text-amber-200 leading-relaxed">
                     <AlertTriangle size={14} className="shrink-0 mt-0.5" />
                     {isStorage(p)
                       ? "Needs a free PCIe x8 or x16 slot with good airflow. Check that your server or motherboard supports PCIe add-in NVMe cards before ordering."
                       : "Check your server or motherboard's supported memory list before ordering. Do not mix RDIMM and LRDIMM."}
                   </div>
 
-                  <h4 className="text-[12px] mono text-neutral-500 tracking-widest mt-6 mb-3">
-                    WHAT'S INCLUDED
-                  </h4>
-                  <ul className="space-y-1.5 text-[13.5px] text-neutral-400">
-                    {(p.included || []).map((item, k) => (
-                      <li key={k} className="flex gap-2">
-                        <span className="text-neutral-600">·</span>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
+                  {p.included?.length > 0 && (
+                    <>
+                      <h4 className="text-[12px] mono text-neutral-500 tracking-widest mt-6 mb-3">
+                        WHAT'S INCLUDED
+                      </h4>
+                      <ul className="space-y-1.5 text-[13.5px] text-neutral-400">
+                        {p.included.map((item, k) => (
+                          <li key={k} className="flex gap-2">
+                            <span className="text-neutral-600">·</span>
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                 </div>
               )}
               {tab === "shipping" && (
@@ -657,7 +671,7 @@ export default function Product() {
           {related.length > 0 && (
             <div className="mt-12">
               <h2 className="mb-4 text-xl sm:text-2xl font-semibold tracking-tight">More {p.generation}</h2>
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 [&>:last-child:nth-child(odd)]:hidden lg:[&>:last-child:nth-child(odd)]:flex" data-testid="product-related">
+              <div className={`grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 ${related.length > 1 ? "[&>:last-child:nth-child(odd)]:hidden lg:[&>:last-child:nth-child(odd)]:flex" : ""}`} data-testid="product-related">
                 {related.map((r, i) => (
                   <ProductCard
                     key={r.slug}
@@ -677,37 +691,6 @@ export default function Product() {
           )}
         </div>
 
-        {/* Sticky mobile buy bar, only while the main buy buttons are off screen */}
-        <div
-          hidden={buyRowVisible}
-          className="product-buy-bar fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-white/10 bg-black/85 backdrop-blur-xl px-4 py-3 flex items-center gap-3"
-          data-testid="mobile-buy-bar"
-        >
-          <div className="min-w-0 flex-1">
-            <div className="text-lg font-bold leading-none">
-              {formatStorePrice(p.price)} <span className="text-[10px] font-medium text-neutral-500">{STORE_CURRENCY_CODE}</span>
-            </div>
-            <div className="text-[11px] text-neutral-500 mt-1 truncate">{[p.brand, p.capacityLabel, p.generation].filter(Boolean).join(" ")}</div>
-          </div>
-          <QuantityStepper
-            size="sm"
-            value={qty}
-            onChange={setQty}
-            limit={limit}
-            note={limitNote(p.stockQuantity)}
-            notePlacement="above"
-            className="shrink-0"
-            testId="mobile-qty"
-          />
-          <button
-            onClick={addToCart}
-            disabled={soldOut || adding}
-            className="btn-primary shrink-0 py-2.5 px-4 text-[13px]"
-            data-testid="mobile-add-to-cart"
-          >
-            Add
-          </button>
-        </div>
       </main>
 
       <ImageModal
@@ -718,6 +701,37 @@ export default function Product() {
         alt={p.name}
       />
       <Footer />
+      {/* Sticky mobile buy bar, only while the main buy buttons are off screen. Outside <main>, whose layer is below the footer. */}
+      <div
+        hidden={buyRowVisible}
+        className="product-buy-bar fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-white/10 bg-black/85 backdrop-blur-xl px-4 py-3 flex items-center gap-3"
+        data-testid="mobile-buy-bar"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="text-lg font-bold leading-none">
+            {formatStorePrice(p.price)} <span className="text-[10px] font-medium text-neutral-500">{STORE_CURRENCY_CODE}</span>
+          </div>
+          <div className="text-[11px] text-neutral-500 mt-1 truncate">{[p.brand, p.capacityLabel, p.generation].filter(Boolean).join(" ")}</div>
+        </div>
+        <QuantityStepper
+          size="sm"
+          value={qty}
+          onChange={setQty}
+          limit={limit}
+          note={limitNote(p.stockQuantity)}
+          notePlacement="above"
+          className="shrink-0"
+          testId="mobile-qty"
+        />
+        <button
+          onClick={addToCart}
+          disabled={soldOut || adding}
+          className="btn-primary shrink-0 py-2.5 px-4 text-[13px]"
+          data-testid="mobile-add-to-cart"
+        >
+          Add
+        </button>
+      </div>
       {/* Room for the buy bar, so it never covers the end of the footer */}
       <div className="h-16 lg:hidden" aria-hidden="true" />
     </>
