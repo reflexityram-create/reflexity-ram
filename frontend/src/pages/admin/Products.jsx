@@ -9,6 +9,7 @@ import AppLayout from '@/components/AppLayout';
 import AdminSheet from '@/components/admin/AdminSheet';
 import { WholesaleLotsSection } from '@/pages/admin/WholesaleAdmin';
 import { adminApi } from '@/lib/api';
+import { isStorage } from '@/lib/catalog';
 import { formatStorePrice } from '@/lib/currency';
 import { imageUrl } from '@/lib/imageUrl';
 import { countryName } from '@/lib/madeIn';
@@ -107,10 +108,12 @@ function normalizeProduct(p) {
     // Keep capacity/speed numeric-friendly for inputs
     capacity: p.capacity ?? EMPTY_PRODUCT.capacity,
     speed: p.speed ?? EMPTY_PRODUCT.speed,
+    // RAM's default latency and voltage must not be filled in on an SSD
+    ...(isStorage(p) ? { cas: p.cas ?? '', timings: p.timings ?? '', voltage: p.voltage ?? '' } : {}),
     // No override stored → blank field → the store's standard flat rate
     shippingPrice: p.shippingPrice ?? '',
     countryOfOrigin: p.countryOfOrigin ?? '',
-    hsCode: p.hsCode ?? '8473.30',
+    hsCode: p.hsCode ?? (isStorage(p) ? '' : '8473.30'),
     featured: Boolean(p.featured),
   };
 }
@@ -126,7 +129,7 @@ const makeSku = (name) => {
 
 // Form factors valid for a given Line. Server accepts all; laptop only SO-DIMM.
 const formFactorsForLine = (line) => {
-  if (line === 'Server') return ['RDIMM', 'LRDIMM', 'UDIMM', 'SO-DIMM'];
+  if (line === 'Server') return ['RDIMM', 'LRDIMM', 'UDIMM', 'SO-DIMM', 'PCIe AIC'];
   if (line === 'Laptop') return ['SO-DIMM'];
   return ['UDIMM'];
 };
@@ -204,10 +207,20 @@ function ProductModal({ product, onClose, onSave }) {
     }
   };
 
+  // An SSD card is always NVMe + PCIe AIC on the Server line, and RAM's HS code is wrong for it.
+  const handleGenerationChange = (generation) => {
+    setForm(f => {
+      const next = { ...f, generation };
+      if (generation === 'NVMe') return { ...next, line: 'Server', formFactor: 'PCIe AIC', cas: '', timings: '', voltage: '', hsCode: f.hsCode === '8473.30' ? '' : f.hsCode };
+      return f.formFactor === 'PCIe AIC' ? { ...next, formFactor: 'RDIMM', hsCode: '8473.30' } : next;
+    });
+  };
+
   const handleLineChange = (line) => {
     setForm(f => {
       const valid = formFactorsForLine(line);
-      return { ...f, line, formFactor: valid.includes(f.formFactor) ? f.formFactor : valid[0] };
+      const generation = line !== 'Server' && isStorage(f) ? 'DDR4' : f.generation;
+      return { ...f, line, generation, hsCode: generation === f.generation ? f.hsCode : '8473.30', formFactor: valid.includes(f.formFactor) ? f.formFactor : valid[0] };
     });
   };
 
@@ -229,9 +242,9 @@ function ProductModal({ product, onClose, onSave }) {
         generation: form.generation,
         formFactor: form.formFactor,
         capacity,
-        capacityLabel: `${capacity}GB`,          // derived
+        capacityLabel: isStorage(form) && capacity >= 1000 ? `${capacity / 1000}TB` : `${capacity}GB`,   // derived
         speed,
-        speedLabel: `${speed} MT/s`,             // derived
+        speedLabel: isStorage(form) ? `${speed} MB/s read` : `${speed} MT/s`,             // derived
         cas: form.cas,
         timings: form.timings,
         voltage: form.voltage,
@@ -318,20 +331,21 @@ function ProductModal({ product, onClose, onSave }) {
                 </select>
               </Field>
               <Field label="Generation">
-                <select className="input" value={form.generation} onChange={e => setField('generation', e.target.value)}>
+                <select className="input" value={form.generation} onChange={e => handleGenerationChange(e.target.value)}>
                   <option>DDR4</option>
                   <option>DDR5</option>
+                  <option value="NVMe">NVMe (SSD card)</option>
                 </select>
               </Field>
               <Field label="Form factor">
                 <select className="input" value={form.formFactor} onChange={e => setField('formFactor', e.target.value)}>
-                  {formFactors.map(ff => <option key={ff}>{ff}</option>)}
+                  {formFactors.filter(ff => (ff === 'PCIe AIC') === isStorage(form)).map(ff => <option key={ff}>{ff}</option>)}
                 </select>
               </Field>
               <Field label="Capacity (GB)">
                 <input type="number" className="input" value={form.capacity} onChange={e => setField('capacity', e.target.value)} placeholder="16" />
               </Field>
-              <Field label="Speed (MT/s)">
+              <Field label={isStorage(form) ? "Read speed (MB/s)" : "Speed (MT/s)"}>
                 <input type="number" className="input" value={form.speed} onChange={e => setField('speed', e.target.value)} placeholder="3200" />
               </Field>
               <Field label="CAS latency">

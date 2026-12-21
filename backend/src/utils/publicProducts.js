@@ -1,3 +1,5 @@
+const { GENERATIONS, FORM_FACTORS } = require('./productKinds');
+
 const PUBLIC_PRODUCT_PROJECTION = Object.freeze({
   slug: 1,
   sku: 1,
@@ -48,8 +50,8 @@ const PUBLIC_PRODUCT_PROJECTION = Object.freeze({
 });
 
 const FILTER_VALUES = Object.freeze({
-  generation: new Set(['DDR4', 'DDR5']),
-  formFactor: new Set(['UDIMM', 'SO-DIMM', 'RDIMM', 'LRDIMM']),
+  generation: new Set(GENERATIONS),
+  formFactor: new Set(FORM_FACTORS),
   condition: new Set(['New', 'Open Box — Tested', 'Refurbished — Tested', 'Used']),
   stock: new Set(['in', 'low', 'out']),
 });

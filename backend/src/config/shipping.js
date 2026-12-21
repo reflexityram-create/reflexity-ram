@@ -3,6 +3,8 @@
 // The frontend sends only the option `id`; the server looks up the price here.
 // Keep the delivery wording in the storefront and saved shipping policy in sync.
 
+const { isStorage } = require('../utils/productKinds');
+
 const SHIPPING_OPTIONS = {
   standard: { id: 'standard', label: 'Flat-Rate Shipping (delivery 3–6 business days after dispatch)', price: 14, minDays: 3, maxDays: 6 },
 };
@@ -19,6 +21,12 @@ const HANDLING_DAYS = { min: 1, max: 3 };
 const LARGE_ORDER_MIN_STICKS = 3;
 const LARGE_ORDER_SHIPPING_PRICE = 25;
 
+// An SSD card is about as heavy and bulky as three sticks, so it counts as three wherever a box is sized or rated.
+const SSD_STICK_EQUIVALENT = 3;
+const stickCount = (lines = []) => lines.reduce(
+  (total, line) => total + Math.max(0, Number(line.qty) || 0) * (isStorage(line.product) ? SSD_STICK_EQUIVALENT : 1), 0,
+);
+
 // A product may still carry its own rate (`shippingPrice`, set in the admin
 // product form), which replaces the stick-count rate for that product.
 // SECURITY: rates come from the product documents on the server, never from
@@ -33,14 +41,14 @@ const ownShippingPrice = (product) => {
 };
 
 // One stick on its own (the product page, the Google feed).
-const shippingPriceForProduct = (product) => ownShippingPrice(product) ?? STANDARD_SHIPPING_PRICE;
+const shippingPriceForProduct = (product) => resolveCartShippingPrice([{ product, qty: 1 }]);
 
 // A whole cart, as [{ product, qty }]: 3+ sticks in total pay the large-order
 // rate, a product with its own rate charges that instead, and the cart pays the
 // HIGHEST of these, never the sum.
 const resolveCartShippingPrice = (lines = []) => {
   if (!lines.length) return STANDARD_SHIPPING_PRICE;
-  const sticks = lines.reduce((total, line) => total + Math.max(0, Number(line.qty) || 0), 0);
+  const sticks = stickCount(lines);
   const stickRate = sticks >= LARGE_ORDER_MIN_STICKS ? LARGE_ORDER_SHIPPING_PRICE : STANDARD_SHIPPING_PRICE;
   return lines.reduce((highest, line) => Math.max(highest, ownShippingPrice(line.product) ?? stickRate), 0);
 };
@@ -119,8 +127,6 @@ const FASTER_SHIPPING_TRANSIT_DAYS = 3;
 // Canada Post's Signature option: $2.00 in every lane quoted (Toronto, Vancouver, St. John's, ...).
 const SIGNATURE_PRICE = 2;
 
-const stickCount = (lines) => lines.reduce((total, line) => total + Math.max(0, Number(line.qty) || 0), 0);
-
 // Faster shipping for a cart, as [{ product, qty }]: the cart's flat rate plus the flat extra, or null
 // when it is not offered (empty cart, or more than FASTER_SHIPPING_MAX_STICKS sticks).
 const resolveFasterShippingPrice = (lines = []) => {
@@ -161,6 +167,7 @@ const toStripeShippingOptions = (price) =>
   }));
 
 module.exports = {
+  stickCount,
   SHIPPING_OPTIONS,
   HANDLING_DAYS,
   STANDARD_SHIPPING_PRICE,

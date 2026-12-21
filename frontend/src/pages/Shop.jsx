@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import EmptyState from "@/components/EmptyState";
 import { productsApi } from "@/lib/api";
-import { fetchAllCatalogProducts, isPublicServerRam } from "@/lib/catalog";
+import { fetchAllCatalogProducts, isPublicServerRam, isStorage } from "@/lib/catalog";
 import { useSEO } from "@/lib/seo";
 
 export function ShopInventory({ products }) {
@@ -70,7 +70,7 @@ export default function Shop() {
       <main className="page" data-testid="shop-page">
         <div className="container-tight pt-10 pb-16">
           <div className="mb-8 pb-6 border-b border-white/5">
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Server RAM</h1>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{publicProducts.some(isStorage) ? "Server RAM & SSDs" : "Server RAM"}</h1>
             <p className="text-[13px] text-neutral-500 mt-1.5">
               {loading ? "Loading…" : `${publicProducts.length} ${publicProducts.length === 1 ? "product" : "products"} available`}
               {" · "}Ships from Toronto across Canada and abroad

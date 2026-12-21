@@ -2,7 +2,7 @@ const express = require('express');
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const { optionalAuth } = require('../middleware/auth');
-const { INTERNATIONAL_COUNTRIES } = require('../config/shipping');
+const { INTERNATIONAL_COUNTRIES, stickCount } = require('../config/shipping');
 const { isConfigured } = require('../utils/canadaPost');
 const { internationalOptions } = require('../utils/internationalShipping');
 const { quoteUnitedStates, usCheckoutAvailable, UsCheckoutError } = require('../utils/usCheckout');
@@ -22,7 +22,7 @@ const cartLines = async (req) => {
 };
 
 // Sticks in the buyer's cart that website checkout would charge for.
-const cartStickCount = async (req) => (await cartLines(req)).reduce((n, line) => n + line.qty, 0);
+const cartStickCount = async (req) => stickCount(await cartLines(req));
 
 // ─── GET /api/shipping/countries — where website checkout ships outside Canada
 // The United States is listed only once a sellable product has its country of origin and HS code saved (the checkout

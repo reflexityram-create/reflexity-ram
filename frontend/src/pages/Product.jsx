@@ -25,7 +25,7 @@ import { loadFailure } from "@/lib/loadFailure";
 import { useSEO } from "@/lib/seo";
 import { productsApi } from "@/lib/api";
 import { reviewsApi } from "@/lib/api";
-import { isPublicServerRam } from "@/lib/catalog";
+import { isPublicServerRam, isStorage } from "@/lib/catalog";
 import { readEdgeProduct } from "@/lib/edgeProduct";
 import { clampQuantity, limitNote, quantityLimit } from "@/lib/quantity";
 import { serializeJsonLd } from "@/lib/safeJsonLd";
@@ -435,7 +435,7 @@ export default function Product() {
                 <span className="pill">{p.formFactor}</span>
                 <span className="pill">{p.capacityLabel}</span>
                 <span className="pill">{p.speedLabel}</span>
-                <span className="pill">{p.cas}</span>
+                {p.cas && <span className="pill">{p.cas}</span>}
                 {p.ecc && <span className="pill pill-accent">ECC</span>}
               </div>
 
@@ -591,9 +591,9 @@ export default function Product() {
                   </ul>
                   <div className="mt-5 flex gap-2 p-3.5 rounded-lg border border-amber-500/20 bg-amber-500/5 text-[12px] text-amber-200 leading-relaxed">
                     <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-                    Always check your motherboard's official QVL list before
-                    purchasing high-speed DDR5 — compatibility is
-                    board-and-CPU-dependent.
+                    {isStorage(p)
+                      ? "Needs a free PCIe x8 or x16 slot with good airflow. Check that your server or motherboard supports PCIe add-in NVMe cards before ordering."
+                      : "Always check your motherboard's official QVL list before purchasing high-speed DDR5 — compatibility is board-and-CPU-dependent."}
                   </div>
 
                   <h4 className="text-[12px] mono text-neutral-500 tracking-widest mt-6 mb-3">
@@ -612,7 +612,7 @@ export default function Product() {
               {tab === "shipping" && (
                 <div data-testid="product-shipping-content" className="space-y-3 text-[14px] text-neutral-300 leading-relaxed">
                   <p>Orders typically ship within 1–3 business days of purchase. In Canada, delivery is estimated within 3–6 business days after dispatch; outside Canada, checkout shows Canada Post's delivery time for your country.</p>
-                  <p>Memory modules are packaged appropriately to help protect them during transit. Packaging may include anti-static bags, original manufacturer packaging and boxes, or other suitable protective materials at our discretion.</p>
+                  <p>{isStorage(p) ? "SSD cards" : "Memory modules"} are packaged appropriately to help protect them during transit. Packaging may include anti-static bags, original manufacturer packaging and boxes, or other suitable protective materials at our discretion.</p>
                   <p>
                     <Link to="/shipping" className="text-white underline underline-offset-4">
                       Full shipping policy →
@@ -623,7 +623,7 @@ export default function Product() {
               {tab === "warranty" && (
                 <div data-testid="product-warranty-content" className="space-y-3 text-[14px] text-neutral-300 leading-relaxed">
                   <p>This SKU is covered by Reflexity's {p.warranty?.toLowerCase()} warranty against manufacturing defects.</p>
-                  <p>DOA modules within 30 days are replaced no-questions.</p>
+                  <p>DOA {isStorage(p) ? "drives" : "modules"} within 30 days are replaced no-questions.</p>
                   <p>
                     <Link to="/warranty" className="text-white underline underline-offset-4">
                       Full warranty terms →
@@ -863,6 +863,7 @@ function RecentlyViewedSection({ slugs, currentSlug }) {
 function conditionBadge(p) {
   if (/sealed/i.test(p.name || "")) return "Factory sealed, unopened";
   if (p.condition === "New") return "Brand new";
+  if (isStorage(p) && p.condition === "Used") return "Used, working";
   return "Individually tested";
 }
 
@@ -873,14 +874,14 @@ const usOnWebsite = (p) => /^[A-Za-z]{2}$/.test(String(p?.countryOfOrigin || "")
 // same everywhere (flag emoji show as two letters on Windows).
 function deliveryTiles(p) {
   const canada = formatStorePriceWithCode(shippingPriceFor(p), 0);
-  const large = hasOwnShippingPrice(p)
+  const large = hasOwnShippingPrice(p) || isStorage(p)
     ? ""
     : ` (${formatStorePriceWithCode(LARGE_ORDER_SHIPPING_PRICE, 0)} for ${LARGE_ORDER_MIN_STICKS}+ sticks)`;
   return [
     {
       icon: "🍁",
       title: "Canada",
-      body: `${canada} flat rate${large}. ${hasOwnShippingPrice(p) ? 'Listing-specific shipping rate.' : 'The $14 standard rate is untracked; the $25 rate for 3+ sticks includes tracking.'} ESD-safe packing, estimated 3–6 business days after dispatch. Want it sooner? Faster shipping is +${formatStorePriceWithCode(FASTER_SHIPPING_UPCHARGE, 0)} at checkout and includes tracking.`,
+      body: `${canada} flat rate${large}. ${hasOwnShippingPrice(p) ? 'Listing-specific shipping rate.' : isStorage(p) ? 'Tracked.' : 'The $14 standard rate is untracked; the $25 rate for 3+ sticks includes tracking.'} ESD-safe packing, estimated 3–6 business days after dispatch. Want it sooner? Faster shipping is +${formatStorePriceWithCode(FASTER_SHIPPING_UPCHARGE, 0)} at checkout and includes tracking.`,
     },
     {
       icon: "🌍",
@@ -924,7 +925,7 @@ function KeySpecs({ p, onMore, className = "" }) {
     ["Type", [p.generation, p.formFactor].filter(Boolean).join(" ")],
     ["Rank", p.rank],
     ["Voltage", p.voltage ? `${p.voltage}${/v\s*$/i.test(String(p.voltage)) ? "" : " V"}` : null],
-    ["ECC", p.ecc ? "Yes" : "No"],
+    ["ECC", isStorage(p) ? null : p.ecc ? "Yes" : "No"],
     ["CAS latency", p.cas],
     ["Made in", madeInLabel(p)],
     ["Part number", p.mpn],
@@ -954,16 +955,16 @@ function SpecsTable({ p }) {
     ["Manufacturer", p.brand],
     ["Manufacturer Part Number", p.mpn],
     ["Made in", madeInLabel(p)],
-    ["Generation", p.generation],
+    [isStorage(p) ? "Interface" : "Generation", p.generation],
     ["Form Factor", p.formFactor],
-    ["Capacity (kit)", p.capacityLabel],
+    [isStorage(p) ? "Capacity" : "Capacity (kit)", p.capacityLabel],
     ["Kit Configuration", p.kit],
     ["Speed", p.speedLabel],
     ["CAS Latency", p.cas],
     ["Timings", p.timings],
     ["Voltage", p.voltage],
-    ["ECC", p.ecc ? "Yes" : "No"],
-    ["Register Type", p.formFactor === "RDIMM" || p.formFactor === "LRDIMM" ? p.formFactor : "Unbuffered"],
+    ["ECC", isStorage(p) ? null : p.ecc ? "Yes" : "No"],
+    ["Register Type", isStorage(p) ? null : p.formFactor === "RDIMM" || p.formFactor === "LRDIMM" ? p.formFactor : "Unbuffered"],
     ["Rank", p.rank],
     ["Profile", p.profile],
     ["Heatspreader", p.heatspreader],

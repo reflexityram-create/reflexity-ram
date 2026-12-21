@@ -2,7 +2,9 @@ const express = require('express');
 const Product = require('../models/Product');
 const {
   ALLOWED_SHIPPING_COUNTRIES, CURRENCY, HANDLING_DAYS, INTERNATIONAL_COUNTRIES, SHIPPING_OPTIONS, shippingPriceForProduct,
+  stickCount,
 } = require('../config/shipping');
+const { isStorage } = require('../utils/productKinds');
 const { labeledFeedImagePath } = require('../config/feedImages');
 const canadaPost = require('../utils/canadaPost');
 const { internationalOptions } = require('../utils/internationalShipping');
@@ -12,7 +14,9 @@ const router = express.Router();
 const BASE_URL = 'https://reflexityram.com';
 const STORE_CURRENCY = CURRENCY.toUpperCase();
 // Google product category 1733 = Electronics > Electronics Accessories > Memory > RAM.
-const GOOGLE_PRODUCT_CATEGORY = 1733;
+const GOOGLE_PRODUCT_CATEGORY = 1733;          // Memory > RAM
+const GOOGLE_STORAGE_CATEGORY = 2414;          // Computer Components > Storage Devices
+const productType = (product) => (isStorage(product) ? 'Enterprise SSD' : 'Computer Memory');
 const MAX_ADDITIONAL_IMAGES = 9;
 const STANDARD_OPTION = SHIPPING_OPTIONS.standard;
 const publicFeedProducts = () => Product.find({ isActive: true, stock: { $ne: 'out' }, line: 'Server' }).lean();
@@ -45,7 +49,7 @@ const mainImageUrl = (product) => {
 const additionalImages = (product) => (product.images || []).slice(1, 1 + MAX_ADDITIONAL_IMAGES).map((image) => image?.url).filter(Boolean);
 const productDetails = (product) => [
   ['Capacity', product.capacityLabel],
-  ['Memory type', product.generation],
+  [isStorage(product) ? 'Interface' : 'Memory type', product.generation],
   ['Form factor', product.formFactor],
   ['Speed', product.speedLabel],
   ['Voltage', product.voltage],
@@ -91,7 +95,7 @@ const unitedStatesShipping = async (products) => {
   await Promise.all(Array.from({ length: 3 }, worker));
   return lines;
 };
-const internationalShipping = async () => {
+const internationalShipping = async (sticks) => {
   if (!shipsAbroad()) return [];
   const queue = INTERNATIONAL_COUNTRIES.filter((country) => !FEED_SKIP_COUNTRIES.has(country));
   const lines = [];
@@ -99,7 +103,7 @@ const internationalShipping = async () => {
     while (queue.length) {
       const country = queue.shift();
       try {
-        const options = await quoteAbroad({ country, sticks: 1 });
+        const options = await quoteAbroad({ country, sticks });
         const cheapest = [...options].sort((a, b) => a.price - b.price)[0];
         if (cheapest) lines.push({ country, ...cheapest });
       } catch {
@@ -122,7 +126,7 @@ const abroadShippingXml = ({ country, name, price, transitDays }) => `<g:shippin
 const withUnit = (value, unit) => (value ? (new RegExp(`${unit}$`, 'i').test(String(value)) ? String(value) : `${value}${unit}`) : '');
 const productHighlights = (product) => {
   const speed = Number(product.speed);
-  const memory = [product.capacityLabel, product.generation && (speed > 0 ? `${product.generation}-${speed}` : product.generation), product.ecc ? 'ECC' : '', product.formFactor]
+  const memory = [product.capacityLabel, product.generation && (speed > 0 && !isStorage(product) ? `${product.generation}-${speed}` : product.generation), product.ecc ? 'ECC' : '', product.formFactor]
     .filter(Boolean).join(' ');
   const electrical = [product.rank, withUnit(product.voltage, 'V'), product.cas].filter(Boolean).join(', ');
   return [
@@ -141,7 +145,11 @@ const description = (product) => {
 
 router.get('/feed.xml', async (_req, res) => {
   try {
-    const [products, abroad] = await Promise.all([publicFeedProducts(), internationalShipping()]);
+    const products = await publicFeedProducts();
+    // One set of quotes per box size: a stick, and an SSD card's bigger box when one is listed.
+    const boxOf = (product) => stickCount([{ product, qty: 1 }]);
+    const boxes = [...new Set([1, ...products.map(boxOf)])];
+    const abroadByBox = new Map(await Promise.all(boxes.map(async (box) => [box, await internationalShipping(box)])));
     const usShipping = await unitedStatesShipping(products);
     let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>\n';
     xml += `<title>Reflexity RAM</title><link>${BASE_URL}</link><description>Tested server memory modules</description>\n`;
@@ -159,15 +167,15 @@ router.get('/feed.xml', async (_req, res) => {
       xml += `<g:condition>${condition(product.condition)}</g:condition><g:availability>in_stock</g:availability>`;
       if (product.brand) xml += `<g:brand>${xmlEscape(product.brand)}</g:brand>`;
       if (product.mpn) xml += `<g:mpn>${xmlEscape(product.mpn)}</g:mpn>`;
-      xml += `<g:identifier_exists>${Boolean(product.brand && product.mpn)}</g:identifier_exists><g:product_type>Computer Memory</g:product_type>`;
-      xml += `<g:google_product_category>${GOOGLE_PRODUCT_CATEGORY}</g:google_product_category>`;
+      xml += `<g:identifier_exists>${Boolean(product.brand && product.mpn)}</g:identifier_exists><g:product_type>${productType(product)}</g:product_type>`;
+      xml += `<g:google_product_category>${isStorage(product) ? GOOGLE_STORAGE_CATEGORY : GOOGLE_PRODUCT_CATEGORY}</g:google_product_category>`;
       for (const [name, value] of productDetails(product)) {
         xml += `<g:product_detail><g:section_name>Specifications</g:section_name><g:attribute_name>${xmlEscape(name)}</g:attribute_name><g:attribute_value>${xmlEscape(value)}</g:attribute_value></g:product_detail>`;
       }
       for (const highlight of productHighlights(product)) xml += `<g:product_highlight>${xmlEscape(highlight)}</g:product_highlight>`;
       const shippingPrice = shippingPriceForProduct(product);
       for (const country of ALLOWED_SHIPPING_COUNTRIES) xml += shippingXml(country, shippingPrice);
-      for (const line of abroad) xml += abroadShippingXml(line);
+      for (const line of abroadByBox.get(boxOf(product))) xml += abroadShippingXml(line);
       if (usShipping.has(product)) xml += abroadShippingXml(usShipping.get(product));
       xml += '</item>\n';
     }
@@ -185,7 +193,7 @@ router.get('/feed.csv', async (_req, res) => {
     const rows = products.map((product) => [
       product.sku, csv(product.name), csv(description(product)), `${BASE_URL}/shop/${encodeURIComponent(product.slug)}`,
       mainImageUrl(product), `${product.price} ${STORE_CURRENCY}`, condition(product.condition), 'in_stock',
-      product.brand || '', product.mpn || '', Boolean(product.brand && product.mpn), 'Computer Memory',
+      product.brand || '', product.mpn || '', Boolean(product.brand && product.mpn), productType(product),
     ].join(','));
     res.type('text/csv').set('Cache-Control', 'public, max-age=3600').send(`${header}\n${rows.join('\n')}`);
   } catch (error) {

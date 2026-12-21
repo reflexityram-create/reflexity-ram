@@ -1,7 +1,7 @@
 import { isAvailableServerPart } from "./availableServerPart.js";
 
 export function isGuideProduct(product) {
-  return isAvailableServerPart(product);
+  return isAvailableServerPart(product) && product.generation !== "NVMe";   // the guides are about RAM
 }
 
 export function selectGuideProducts(products, limit = 6) {

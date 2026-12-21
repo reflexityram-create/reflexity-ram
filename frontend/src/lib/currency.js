@@ -11,6 +11,9 @@ export const FASTER_SHIPPING_UPCHARGE = 12;
 export const FASTER_SHIPPING_MAX_STICKS = 6;
 export const SIGNATURE_PRICE = 2;
 
+// An SSD card ships in the bigger tracked box: the server counts it as three sticks.
+const defaultShippingPrice = (product) => (product?.generation === "NVMe" ? LARGE_ORDER_SHIPPING_PRICE : STANDARD_SHIPPING_PRICE);
+
 export function hasOwnShippingPrice(product) {
   const raw = product?.shippingPrice;
   return !(raw === undefined || raw === null || raw === "") && Number.isFinite(Number(raw)) && Number(raw) >= 0;
@@ -21,9 +24,9 @@ export function hasOwnShippingPrice(product) {
 // Display only — the server resolves the rate it actually charges.
 export function shippingPriceFor(product) {
   const raw = product?.shippingPrice;
-  if (raw === undefined || raw === null || raw === "") return STANDARD_SHIPPING_PRICE;
+  if (raw === undefined || raw === null || raw === "") return defaultShippingPrice(product);
   const value = Number(raw);
-  return Number.isFinite(value) && value >= 0 ? value : STANDARD_SHIPPING_PRICE;
+  return Number.isFinite(value) && value >= 0 ? value : defaultShippingPrice(product);
 }
 
 export function formatStorePrice(value, fractionDigits = 2) {

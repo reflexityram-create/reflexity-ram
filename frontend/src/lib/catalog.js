@@ -21,6 +21,11 @@ export function isPublicServerRam(product) {
   return product?.line === "Server";
 }
 
+// An enterprise SSD card (generation NVMe) sold next to the RAM.
+export function isStorage(product) {
+  return product?.generation === "NVMe";
+}
+
 /** Public server listings, newest first: the whole catalog, and the first `limit` of it for pages that show only a few. The catalog is read
  *  page by page, so a listing added meanwhile can arrive on two pages: each slug is kept once. */
 export function publicServerStock(products, limit) {
@@ -37,10 +42,10 @@ export function publicServerStock(products, limit) {
 }
 
 // The stick shown large on the home page: the one the admin ticked "Feature on
-// the home page", else the highest-priced one in stock. Never a sold-out one.
+// the home page", else the highest-priced stick in stock (an SSD only when ticked). Never a sold-out one.
 export function pickFeatured(products) {
   const inStock = products.filter((p) => p.stock !== "out");
-  return inStock.find((p) => p.featured) || [...inStock].sort((a, b) => b.price - a.price)[0] || null;
+  return inStock.find((p) => p.featured) || inStock.filter((p) => !isStorage(p)).sort((a, b) => b.price - a.price)[0] || null;
 }
 
 export function getCatalogCategoryLabel(generation, formFactors, lines, eccOnly) {

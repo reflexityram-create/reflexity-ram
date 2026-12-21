@@ -4,7 +4,7 @@
 // States", for why duties are prepaid and how they travel (inside the shipping rate).
 
 const Product = require('../models/Product');
-const { US_MAX_STICKS, US_MAX_GOODS_CAD } = require('../config/shipping');
+const { US_MAX_STICKS, US_MAX_GOODS_CAD, stickCount } = require('../config/shipping');
 const { isConfigured: canadaPostConfigured } = require('./canadaPost');
 const { unitedStatesOption } = require('./internationalShipping');
 const zonos = require('./zonos');
@@ -43,9 +43,9 @@ const quoteUnitedStates = async ({ lines, deps = {} }) => {
   const zonosApi = deps.zonos || zonos;
   const shippingFor = deps.unitedStatesOption || unitedStatesOption;
   if (!zonosApi.isConfigured() || !canadaPostConfigured()) throw new UsCheckoutError(422, NOT_OPEN);
-  const sticks = lines.reduce((n, line) => n + (Number(line.qty) || 0), 0);
+  const sticks = stickCount(lines);
   if (sticks > US_MAX_STICKS) {
-    throw new UsCheckoutError(422, `United States checkout takes up to ${US_MAX_STICKS} sticks per order. Email us for a bigger order.`);
+    throw new UsCheckoutError(422, `United States checkout takes up to ${US_MAX_STICKS} sticks per order (an SSD card counts as three). Email us for a bigger order.`);
   }
   const items = customsLines(lines);
   const goods = money(items.reduce((sum, item) => sum + item.unitPriceCad * item.qty, 0));

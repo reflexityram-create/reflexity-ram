@@ -380,9 +380,9 @@ export default function Checkout() {
                               detail="Canada Post Xpresspost, tracked · typically 1–3 business days after dispatch" price={shippingFaster} testId="checkout-speed-faster" />
                           )}
                         </fieldset>
-                        {!canFaster && Number(itemCount) > FASTER_SHIPPING_MAX_STICKS && (
+                        {!canFaster && shippingFaster === null && Number(itemCount) > 0 && (
                           <p className="text-[12px] text-neutral-500" data-testid="checkout-faster-unavailable">
-                            Faster shipping is not offered on orders of more than {FASTER_SHIPPING_MAX_STICKS} sticks.{' '}
+                            Faster shipping is not offered on orders of more than {FASTER_SHIPPING_MAX_STICKS} sticks{' '}(an SSD card counts as three).{' '}
                             <a href="mailto:reflexityram@gmail.com?subject=Faster%20shipping%20for%20a%20large%20order" className="underline underline-offset-4">Email us</a> if you need it sooner.
                           </p>
                         )}

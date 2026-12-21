@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { GENERATIONS, FORM_FACTORS } = require('../utils/productKinds');
 
 const imageSchema = new mongoose.Schema({
   url: { type: String, required: true },
@@ -37,12 +38,12 @@ const productSchema = new mongoose.Schema({
   },
   generation: {
     type: String,
-    enum: ['DDR4', 'DDR5'],
+    enum: GENERATIONS,
     required: true,
   },
   formFactor: {
     type: String,
-    enum: ['UDIMM', 'SO-DIMM', 'RDIMM', 'LRDIMM'],
+    enum: FORM_FACTORS,
     required: true,
   },
   capacity: { type: Number, required: true }, // in GB
@@ -62,7 +63,7 @@ const productSchema = new mongoose.Schema({
   // mixed-currency checkout. Tracked so sync recreates the Price on change.
   stripePriceCurrency: { type: String },
   kit: { type: String }, // e.g. "2 x 16GB"
-  speed: { type: Number, required: true }, // in MT/s
+  speed: { type: Number, required: true }, // in MT/s (an SSD: sequential read in MB/s)
   speedLabel: { type: String, required: true },
   cas: { type: String }, // e.g. "CL16"
   timings: { type: String },
