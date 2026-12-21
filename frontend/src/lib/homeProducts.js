@@ -6,6 +6,7 @@ function hasText(value) {
 
 function isExactPart(product) {
   return isAvailableServerPart(product)
+    && product.generation !== "NVMe"   // this list is RAM only
     && [product.brand, product.capacityLabel, product.generation, product.formFactor, product.mpn]
       .every(hasText);
 }

@@ -863,7 +863,7 @@ function RecentlyViewedSection({ slugs, currentSlug }) {
 function conditionBadge(p) {
   if (/sealed/i.test(p.name || "")) return "Factory sealed, unopened";
   if (p.condition === "New") return "Brand new";
-  if (isStorage(p)) return "Used, working";
+  if (isStorage(p) && p.condition === "Used") return "Used, working";
   return "Individually tested";
 }
 

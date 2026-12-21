@@ -45,7 +45,7 @@ const quoteUnitedStates = async ({ lines, deps = {} }) => {
   if (!zonosApi.isConfigured() || !canadaPostConfigured()) throw new UsCheckoutError(422, NOT_OPEN);
   const sticks = stickCount(lines);
   if (sticks > US_MAX_STICKS) {
-    throw new UsCheckoutError(422, `United States checkout takes up to ${US_MAX_STICKS} sticks per order. Email us for a bigger order.`);
+    throw new UsCheckoutError(422, `United States checkout takes up to ${US_MAX_STICKS} sticks per order (an SSD card counts as three). Email us for a bigger order.`);
   }
   const items = customsLines(lines);
   const goods = money(items.reduce((sum, item) => sum + item.unitPriceCad * item.qty, 0));

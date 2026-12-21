@@ -4,7 +4,7 @@ import { ArrowRight, Check } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
-import { isPublicServerRam, pickFeatured } from "@/lib/catalog";
+import { isPublicServerRam, isStorage, pickFeatured } from "@/lib/catalog";
 import { imageSrcSet, imageUrl } from "@/lib/imageUrl";
 import {
   formatStorePrice,
@@ -68,11 +68,11 @@ function FeaturedProduct({ p }) {
             <span className="text-[28px] font-bold tracking-tight">{formatStorePrice(p.price)}</span>
             <span className="text-[11px]" style={{ color: "var(--fg-muted)" }}>{STORE_CURRENCY_CODE}</span>
           </div>
-          <span className="btn-primary">View this stick <ArrowRight size={15} /></span>
+          <span className="btn-primary">{isStorage(p) ? "View this SSD" : "View this stick"} <ArrowRight size={15} /></span>
         </div>
         <div className="mt-2 inline-flex items-center gap-1.5 text-[12px]" style={{ color: "var(--fg-muted)" }}>
           <span className={`dot ${p.stock === "low" ? "dot-amber" : "dot-green"}`} />
-          {p.stockLabel} · {sealed ? "Factory sealed, unopened" : "Tested before listing"}
+          {p.stockLabel} · {sealed ? "Factory sealed, unopened" : isStorage(p) ? p.condition : "Tested before listing"}
         </div>
       </div>
     </Link>

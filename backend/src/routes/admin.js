@@ -242,8 +242,9 @@ router.patch(
       }
       // The product form always sends the two together; a lone change could make half an SSD out of a RAM stick.
       if ((req.body.generation !== undefined || req.body.formFactor !== undefined)
-        && !kindMatches(req.body.generation, req.body.formFactor)) {
-        return res.status(400).json({ error: 'NVMe goes with the PCIe AIC form factor' });
+        && (req.body.generation === undefined || req.body.formFactor === undefined
+          || !kindMatches(req.body.generation, req.body.formFactor))) {
+        return res.status(400).json({ error: 'Send generation and form factor together; NVMe goes with PCIe AIC' });
       }
       // Validate condition if provided
       if (req.body.condition !== undefined && !['New', 'Open Box — Tested', 'Refurbished — Tested', 'Used'].includes(req.body.condition)) {

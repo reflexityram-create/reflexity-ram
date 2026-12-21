@@ -108,6 +108,8 @@ function normalizeProduct(p) {
     // Keep capacity/speed numeric-friendly for inputs
     capacity: p.capacity ?? EMPTY_PRODUCT.capacity,
     speed: p.speed ?? EMPTY_PRODUCT.speed,
+    // RAM's default latency and voltage must not be filled in on an SSD
+    ...(isStorage(p) ? { cas: p.cas ?? '', timings: p.timings ?? '', voltage: p.voltage ?? '' } : {}),
     // No override stored → blank field → the store's standard flat rate
     shippingPrice: p.shippingPrice ?? '',
     countryOfOrigin: p.countryOfOrigin ?? '',
@@ -209,8 +211,8 @@ function ProductModal({ product, onClose, onSave }) {
   const handleGenerationChange = (generation) => {
     setForm(f => {
       const next = { ...f, generation };
-      if (generation === 'NVMe') return { ...next, line: 'Server', formFactor: 'PCIe AIC', cas: '', hsCode: f.hsCode === '8473.30' ? '' : f.hsCode };
-      return f.formFactor === 'PCIe AIC' ? { ...next, formFactor: 'RDIMM', hsCode: f.hsCode || '8473.30' } : next;
+      if (generation === 'NVMe') return { ...next, line: 'Server', formFactor: 'PCIe AIC', cas: '', timings: '', voltage: '', hsCode: f.hsCode === '8473.30' ? '' : f.hsCode };
+      return f.formFactor === 'PCIe AIC' ? { ...next, formFactor: 'RDIMM', hsCode: '8473.30' } : next;
     });
   };
 
@@ -218,7 +220,7 @@ function ProductModal({ product, onClose, onSave }) {
     setForm(f => {
       const valid = formFactorsForLine(line);
       const generation = line !== 'Server' && isStorage(f) ? 'DDR4' : f.generation;
-      return { ...f, line, generation, formFactor: valid.includes(f.formFactor) ? f.formFactor : valid[0] };
+      return { ...f, line, generation, hsCode: generation === f.generation ? f.hsCode : '8473.30', formFactor: valid.includes(f.formFactor) ? f.formFactor : valid[0] };
     });
   };
 

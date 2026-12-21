@@ -37,7 +37,7 @@ test('checkout sends two yes/no choices and no prices, and only when the buyer c
 test('a big order sees why there is no Faster option, with a way to ask', async () => {
   const checkout = await read('../src/pages/Checkout.jsx');
   assert.match(checkout, /!canFaster && Number\(itemCount\) > FASTER_SHIPPING_MAX_STICKS/);
-  assert.match(checkout, /Faster shipping is not offered on orders of more than \{FASTER_SHIPPING_MAX_STICKS\} sticks\./);
+  assert.match(checkout, /Faster shipping is not offered on orders of more than \{FASTER_SHIPPING_MAX_STICKS\} sticks/);
   assert.match(checkout, /mailto:reflexityram@gmail\.com\?subject=Faster%20shipping%20for%20a%20large%20order/);
 });
 
