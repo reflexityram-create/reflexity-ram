@@ -607,15 +607,17 @@ export default function Product() {
               {tab === "specs" && <SpecsTable p={p} />}
               {tab === "compat" && (
                 <div data-testid="product-compat-content">
-                  <ul className="space-y-2 text-[14px] text-neutral-300">
-                    {(p.compatibility || []).map((c, i) => (
-                      <li key={i} className="flex gap-2.5 leading-relaxed">
-                        <span className="dot dot-green mt-2 shrink-0" />
-                        <span>{c}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-5 flex gap-2 p-3.5 rounded-lg border border-amber-500/20 bg-amber-500/5 text-[12px] text-amber-800 dark:text-amber-200 leading-relaxed">
+                  {p.compatibility?.length > 0 && (
+                    <ul className="mb-5 space-y-2 text-[14px] text-neutral-300">
+                      {p.compatibility.map((c, i) => (
+                        <li key={i} className="flex gap-2.5 leading-relaxed">
+                          <span className="dot dot-green mt-2 shrink-0" />
+                          <span>{c}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="flex gap-2 p-3.5 rounded-lg border border-amber-500/20 bg-amber-500/5 text-[12px] text-amber-800 dark:text-amber-200 leading-relaxed">
                     <AlertTriangle size={14} className="shrink-0 mt-0.5" />
                     {isStorage(p)
                       ? "Needs a free PCIe x8 or x16 slot with good airflow. Check that your server or motherboard supports PCIe add-in NVMe cards before ordering."
